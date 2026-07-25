@@ -143,19 +143,32 @@ export function todayAgenda(
       !(t.snoozedUntil && t.snoozedUntil > today)
   );
 
-  const taskItems: AgendaItem[] = openTasks.map((t) => {
-    let score: number;
-    if (t.dueDate && t.dueDate <= today) {
-      const overdueDays = daysSince(t.dueDate);
-      score = 300 + Math.min(overdueDays, 60) * 5;
-    } else if (t.important) {
-      score = 100;
-    } else {
-      const ageDays = daysSince(t.createdAt);
-      score = 10 + Math.min(ageDays, 30) * 0.2;
-    }
-    return { kind: "task" as const, id: t.id, task: t, score };
-  });
+  const taskItems: AgendaItem[] = openTasks
+    .map((t): AgendaItem | null => {
+      let score: number | null;
+      if (t.dueDate && t.dueDate <= today) {
+        const overdueDays = daysSince(t.dueDate);
+        score = 300 + Math.min(overdueDays, 60) * 5;
+      } else if (t.dueDate) {
+        // Due later than today: only worth surfacing as it gets close, or if flagged important.
+        // Otherwise a far-future due date shouldn't clutter Today just because it was quick-added.
+        const daysUntilDue = -daysSince(t.dueDate);
+        if (daysUntilDue <= 2) {
+          score = 120 + (3 - daysUntilDue) * 10;
+        } else if (t.important) {
+          score = 100;
+        } else {
+          score = null;
+        }
+      } else if (t.important) {
+        score = 100;
+      } else {
+        const ageDays = daysSince(t.createdAt);
+        score = 10 + Math.min(ageDays, 30) * 0.2;
+      }
+      return score === null ? null : { kind: "task" as const, id: t.id, task: t, score };
+    })
+    .filter((item): item is AgendaItem => item !== null);
 
   return [...contactItems, ...choreItems, ...taskItems]
     .sort((a, b) => b.score - a.score)

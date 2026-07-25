@@ -21,6 +21,7 @@ const filters: { value: TaskCategory | "all"; label: string }[] = [
 
 export default function TasksPage() {
   const tasks = useAppStore((s) => s.tasks);
+  const clearCompletedTasks = useAppStore((s) => s.clearCompletedTasks);
   const [addOpen, setAddOpen] = useState(false);
   const [filter, setFilter] = useState<TaskCategory | "all">("all");
   const [showDone, setShowDone] = useState(false);
@@ -98,12 +99,22 @@ export default function TasksPage() {
 
             {done.length > 0 && (
               <div>
-                <button
-                  onClick={() => setShowDone((v) => !v)}
-                  className="mb-2 text-sm font-medium text-muted-foreground hover:text-foreground"
-                >
-                  {showDone ? "Hide" : "Show"} completed ({done.length})
-                </button>
+                <div className="mb-2 flex items-center gap-3">
+                  <button
+                    onClick={() => setShowDone((v) => !v)}
+                    className="text-sm font-medium text-muted-foreground hover:text-foreground"
+                  >
+                    {showDone ? "Hide" : "Show"} completed ({done.length})
+                  </button>
+                  {showDone && (
+                    <button
+                      onClick={clearCompletedTasks}
+                      className="text-sm font-medium text-muted-foreground hover:text-destructive"
+                    >
+                      Clear completed
+                    </button>
+                  )}
+                </div>
                 {showDone && (
                   <div className="space-y-2">
                     {done.map((t) => (

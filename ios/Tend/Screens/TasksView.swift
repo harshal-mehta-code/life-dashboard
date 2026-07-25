@@ -92,6 +92,10 @@ struct TasksView: View {
                             ForEach(done) { task in
                                 TaskRowView(task: task)
                             }
+                            Button("Clear completed", role: .destructive) {
+                                store.clearCompletedTasks()
+                            }
+                            .font(.subheadline)
                         } label: {
                             Text("Completed (\(done.count))")
                                 .font(.subheadline)

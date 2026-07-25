@@ -50,12 +50,14 @@ interface AppState extends PersistableData {
   toggleTaskDone: (id: string) => void;
   snoozeTask: (id: string, untilDateISO: string) => void;
   deleteTask: (id: string) => void;
+  clearCompletedTasks: () => void;
 
   // chores
   addChore: (input: {
     title: string;
     notes?: string;
     recurrenceDays: number;
+    lastDoneAt?: string;
   }) => void;
   updateChore: (id: string, patch: Partial<Chore>) => void;
   completeChore: (id: string) => void;
@@ -161,6 +163,9 @@ export const useAppStore = create<AppState>()(
       deleteTask: (id) =>
         set((state) => ({ tasks: state.tasks.filter((t) => t.id !== id) })),
 
+      clearCompletedTasks: () =>
+        set((state) => ({ tasks: state.tasks.filter((t) => t.status !== "done") })),
+
       addChore: (input) =>
         set((state) => ({
           chores: [
@@ -169,6 +174,7 @@ export const useAppStore = create<AppState>()(
               title: input.title,
               notes: input.notes,
               recurrenceDays: input.recurrenceDays,
+              lastDoneAt: input.lastDoneAt,
               createdAt: nowISO(),
             },
             ...state.chores,

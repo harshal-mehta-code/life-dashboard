@@ -94,10 +94,15 @@ final class AppStore {
         persist()
     }
 
+    func clearCompletedTasks() {
+        tasks.removeAll { $0.status == "done" }
+        persist()
+    }
+
     // MARK: - Chores
 
-    func addChore(title: String, notes: String? = nil, recurrenceDays: Int) {
-        let chore = Chore(id: UUID().uuidString, title: title, notes: notes, recurrenceDays: recurrenceDays, lastDoneAt: nil, createdAt: DateUtils.nowISO(), archived: nil, snoozedUntil: nil)
+    func addChore(title: String, notes: String? = nil, recurrenceDays: Int, lastDoneAt: String? = nil) {
+        let chore = Chore(id: UUID().uuidString, title: title, notes: notes, recurrenceDays: recurrenceDays, lastDoneAt: lastDoneAt, createdAt: DateUtils.nowISO(), archived: nil, snoozedUntil: nil)
         chores.insert(chore, at: 0)
         persist()
     }

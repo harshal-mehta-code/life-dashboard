@@ -10,6 +10,8 @@ struct ChoreEditView: View {
     @State private var title: String
     @State private var recurrenceDays: Int
     @State private var notes: String
+    @State private var hasLastDone: Bool
+    @State private var lastDoneDate: Date
 
     private static let presets: [(Int, String)] = [
         (1, "Daily"), (3, "Every 3 days"), (7, "Weekly"), (14, "Every 2 weeks"),
@@ -22,6 +24,8 @@ struct ChoreEditView: View {
         _title = State(initialValue: chore?.title ?? "")
         _recurrenceDays = State(initialValue: chore?.recurrenceDays ?? 30)
         _notes = State(initialValue: chore?.notes ?? "")
+        _hasLastDone = State(initialValue: chore?.lastDoneAt != nil)
+        _lastDoneDate = State(initialValue: chore?.lastDoneAt.flatMap { DateUtils.parseFlexible($0) } ?? Date())
     }
 
     var body: some View {
@@ -36,6 +40,15 @@ struct ChoreEditView: View {
                             Text(label).tag(value)
                         }
                     }
+                }
+                Section {
+                    Toggle("Last done", isOn: $hasLastDone.animation())
+                    if hasLastDone {
+                        DatePicker("Date", selection: $lastDoneDate, in: ...Date(), displayedComponents: .date)
+                            .datePickerStyle(.compact)
+                    }
+                } footer: {
+                    Text("Already did this recently? Set when, so the next due date is accurate.")
                 }
                 Section("Notes") {
                     TextField("Supplies needed, how you like it done…", text: $notes, axis: .vertical)
@@ -60,15 +73,17 @@ struct ChoreEditView: View {
         let trimmed = title.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return }
         let notesValue = notes.trimmingCharacters(in: .whitespaces)
+        let lastDoneValue: String? = hasLastDone ? DateUtils.isoString(from: lastDoneDate) : nil
         if let chore {
             store.updateChore(chore.id) {
                 $0.title = trimmed
                 $0.recurrenceDays = recurrenceDays
                 $0.notes = notesValue.isEmpty ? nil : notesValue
+                $0.lastDoneAt = lastDoneValue
             }
             toast.show("Updated", description: trimmed)
         } else {
-            store.addChore(title: trimmed, notes: notesValue.isEmpty ? nil : notesValue, recurrenceDays: recurrenceDays)
+            store.addChore(title: trimmed, notes: notesValue.isEmpty ? nil : notesValue, recurrenceDays: recurrenceDays, lastDoneAt: lastDoneValue)
             toast.show("Added to your chores", description: trimmed)
         }
         dismiss()

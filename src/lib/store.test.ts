@@ -77,6 +77,20 @@ describe("tasks", () => {
     useAppStore.getState().deleteTask(id);
     expect(useAppStore.getState().tasks).toHaveLength(0);
   });
+
+  it("clearCompletedTasks removes only done tasks", () => {
+    useAppStore.getState().addTask({ title: "Buy stamps" });
+    const openId = useAppStore.getState().tasks[0].id;
+    useAppStore.getState().addTask({ title: "Water plants" });
+    const doneId = useAppStore.getState().tasks[0].id;
+    useAppStore.getState().toggleTaskDone(doneId);
+
+    useAppStore.getState().clearCompletedTasks();
+
+    const { tasks } = useAppStore.getState();
+    expect(tasks).toHaveLength(1);
+    expect(tasks[0].id).toBe(openId);
+  });
 });
 
 describe("chores", () => {
@@ -96,6 +110,15 @@ describe("chores", () => {
     const id = useAppStore.getState().chores[0].id;
     useAppStore.getState().snoozeChore(id, "2026-07-25");
     expect(useAppStore.getState().chores[0].snoozedUntil).toBe("2026-07-25");
+  });
+
+  it("addChore carries through an optional lastDoneAt so recurrence anchors to it, not creation time", () => {
+    useAppStore.getState().addChore({
+      title: "Water plants",
+      recurrenceDays: 7,
+      lastDoneAt: "2026-07-17T00:00:00.000Z",
+    });
+    expect(useAppStore.getState().chores[0].lastDoneAt).toBe("2026-07-17T00:00:00.000Z");
   });
 });
 

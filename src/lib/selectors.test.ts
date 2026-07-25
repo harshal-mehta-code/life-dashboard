@@ -149,6 +149,25 @@ describe("todayAgenda", () => {
     const agenda = todayAgenda([], [], [someday, done], 10);
     expect(agenda).toHaveLength(0);
   });
+
+  it("excludes a non-important task whose due date is weeks away", () => {
+    const farOut = makeTask({ id: "far-out", dueDate: "2026-08-15", important: false });
+    const agenda = todayAgenda([], [], [farOut], 10);
+    expect(agenda).toHaveLength(0);
+  });
+
+  it("still surfaces a far-future due task if it's marked important", () => {
+    const farOut = makeTask({ id: "far-out", dueDate: "2026-08-15", important: true });
+    const agenda = todayAgenda([], [], [farOut], 10);
+    expect(agenda).toHaveLength(1);
+  });
+
+  it("surfaces a task once its due date is within a couple of days", () => {
+    const soon = makeTask({ id: "soon", dueDate: "2026-07-22", important: false });
+    const agenda = todayAgenda([], [], [soon], 10);
+    expect(agenda).toHaveLength(1);
+    expect(agenda[0].id).toBe("soon");
+  });
 });
 
 describe("estimateAgendaMinutes", () => {

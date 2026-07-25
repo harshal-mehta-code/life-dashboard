@@ -157,17 +157,29 @@ enum Selectors {
             t.status == "open" && t.category != .someday && !isSnoozed(t.snoozedUntil)
         }
 
-        let taskItems: [AgendaItem] = openTasks.map { t in
-            let score: Double
+        let taskItems: [AgendaItem] = openTasks.compactMap { t -> AgendaItem? in
+            let score: Double?
             if let dueDate = t.dueDate, dueDate <= today {
                 let overdueDays = DateUtils.daysSince(dueDate)
                 score = 300 + Double(min(overdueDays, 60)) * 5
+            } else if let dueDate = t.dueDate {
+                // Due later than today: only worth surfacing as it gets close, or if flagged important.
+                // Otherwise a far-future due date shouldn't clutter Today just because it was quick-added.
+                let daysUntilDue = -DateUtils.daysSince(dueDate)
+                if daysUntilDue <= 2 {
+                    score = 120 + Double(3 - daysUntilDue) * 10
+                } else if t.important {
+                    score = 100
+                } else {
+                    score = nil
+                }
             } else if t.important {
                 score = 100
             } else {
                 let ageDays = DateUtils.daysSince(t.createdAt)
                 score = 10 + Double(min(ageDays, 30)) * 0.2
             }
+            guard let score else { return nil }
             return .task(t, score: score)
         }
 

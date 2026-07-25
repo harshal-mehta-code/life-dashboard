@@ -76,6 +76,12 @@ enum DateUtils {
         dateOnlyFormatter.string(from: date)
     }
 
+    /// Formats an arbitrary `Date` as a full ISO-8601 datetime, e.g. for a user-picked
+    /// "last done" date that needs to be stored like `nowISO()`'s output.
+    static func isoString(from date: Date) -> String {
+        isoWithFraction.string(from: date)
+    }
+
     static func addDaysISO(_ dateISO: String, _ days: Int) -> String {
         let base = parseOrNow(dateISO)
         let shifted = Calendar.current.date(byAdding: .day, value: days, to: base) ?? base

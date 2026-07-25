@@ -51,6 +51,7 @@ export function ChoreDialog({
   const [title, setTitle] = useState(() => (open ? chore?.title ?? "" : ""));
   const [recurrenceDays, setRecurrenceDays] = useState(() => (open ? chore?.recurrenceDays ?? 30 : 30));
   const [notes, setNotes] = useState(() => (open ? chore?.notes ?? "" : ""));
+  const [lastDoneAt, setLastDoneAt] = useState(() => (open ? chore?.lastDoneAt?.slice(0, 10) ?? "" : ""));
 
   // Reset fields when the dialog transitions to open, without an effect —
   // see https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes
@@ -61,17 +62,24 @@ export function ChoreDialog({
       setTitle(chore?.title ?? "");
       setRecurrenceDays(chore?.recurrenceDays ?? 30);
       setNotes(chore?.notes ?? "");
+      setLastDoneAt(chore?.lastDoneAt?.slice(0, 10) ?? "");
     }
   }
 
   const submit = () => {
     const trimmed = title.trim();
     if (!trimmed) return;
+    const lastDoneAtISO = lastDoneAt ? new Date(`${lastDoneAt}T00:00:00`).toISOString() : undefined;
     if (chore) {
-      updateChore(chore.id, { title: trimmed, recurrenceDays, notes: notes.trim() || undefined });
+      updateChore(chore.id, {
+        title: trimmed,
+        recurrenceDays,
+        notes: notes.trim() || undefined,
+        lastDoneAt: lastDoneAtISO,
+      });
       toast.success("Updated", { description: trimmed });
     } else {
-      addChore({ title: trimmed, recurrenceDays, notes: notes.trim() || undefined });
+      addChore({ title: trimmed, recurrenceDays, notes: notes.trim() || undefined, lastDoneAt: lastDoneAtISO });
       toast.success("Added to your chores", { description: trimmed });
     }
     onOpenChange(false);
@@ -114,6 +122,20 @@ export function ChoreDialog({
                 ))}
               </SelectContent>
             </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="chore-last-done">Last done (optional)</Label>
+            <Input
+              id="chore-last-done"
+              type="date"
+              value={lastDoneAt}
+              onChange={(e) => setLastDoneAt(e.target.value)}
+              max={new Date().toISOString().slice(0, 10)}
+            />
+            <p className="text-xs text-muted-foreground">
+              Already did this recently? Set when, so the next due date is accurate. Leave blank if
+              you&apos;re starting fresh.
+            </p>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="chore-notes">Notes</Label>
