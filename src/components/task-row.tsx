@@ -5,7 +5,7 @@ import { Task } from "@/lib/types";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { useAppStore } from "@/lib/store";
-import { relativeDueLabel } from "@/lib/date-utils";
+import { relativeDueLabel, todayDateISO } from "@/lib/date-utils";
 import { Phone, MapPin, Laptop, Star, Trash2, Home as HomeIcon, CalendarPlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -64,7 +64,7 @@ export function TaskRow({ task, showDelete = true }: { task: Task; showDelete?: 
           {task.dueDate && !isDone && (
             <span
               className={cn(
-                task.dueDate < new Date().toISOString().slice(0, 10) && "text-destructive"
+                task.dueDate < todayDateISO() && "text-destructive"
               )}
             >
               {relativeDueLabel(task.dueDate)}

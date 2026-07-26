@@ -13,7 +13,18 @@ import {
   todayDateISO,
 } from "./date-utils";
 
-const FIXED_NOW = new Date("2026-07-20T12:00:00Z");
+/**
+ * Local noon on 2026-07-20, deliberately NOT `new Date("2026-07-20T12:00:00Z")`.
+ * A UTC-anchored fixture silently encodes "the test's day == UTC's day", which
+ * is exactly the assumption that let the date bugs ship. Anchoring to local
+ * wall-clock time makes every assertion below true in any timezone — run
+ * `npm run test:tz` to prove it.
+ */
+const FIXED_NOW = new Date(2026, 6, 20, 12, 0, 0);
+
+/** A UTC instant corresponding to the given local wall-clock day, at noon. */
+const localInstant = (year: number, month: number, day: number) =>
+  new Date(year, month - 1, day, 12, 0, 0).toISOString();
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -111,11 +122,11 @@ describe("relativeSinceLabel", () => {
   });
 
   it.each([
-    ["2026-07-20T00:00:00Z", "today"],
-    ["2026-07-19T00:00:00Z", "yesterday"],
-    ["2026-07-13T00:00:00Z", "7 days ago"],
-    ["2026-06-20T00:00:00Z", "4 weeks ago"],
-    ["2026-04-20T00:00:00Z", "3 months ago"],
+    [localInstant(2026, 7, 20), "today"],
+    [localInstant(2026, 7, 19), "yesterday"],
+    [localInstant(2026, 7, 13), "7 days ago"],
+    [localInstant(2026, 6, 20), "4 weeks ago"],
+    [localInstant(2026, 4, 20), "3 months ago"],
   ])("formats %s as %s", (date, expected) => {
     expect(relativeSinceLabel(date)).toBe(expected);
   });

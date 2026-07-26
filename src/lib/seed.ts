@@ -1,12 +1,12 @@
 import { Chore, Contact, GroceryItem, InteractionLog, Task } from "./types";
+import { subDays } from "date-fns";
 import { addDaysISO, nowISO, todayDateISO } from "./date-utils";
 
 function uid(prefix: string): string {
   return `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-const ago = (days: number) =>
-  new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+const ago = (days: number) => subDays(new Date(), days).toISOString();
 
 export const seedData: {
   tasks: Task[];

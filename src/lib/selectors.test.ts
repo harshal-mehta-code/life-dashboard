@@ -9,7 +9,15 @@ import {
 } from "./selectors";
 import { AppEvent, Chore, Contact, Task } from "./types";
 
-const FIXED_NOW = new Date("2026-07-20T12:00:00Z");
+/**
+ * Local noon on 2026-07-20 — deliberately not a UTC instant. See the note in
+ * `date-utils.test.ts`; `timezone.test.ts` covers the same ground exhaustively.
+ */
+const FIXED_NOW = new Date(2026, 6, 20, 12, 0, 0);
+
+/** The instant the app would have stored for noon on a given *local* day. */
+const at = (year: number, month: number, day: number, hour = 12) =>
+  new Date(year, month - 1, day, hour, 0, 0).toISOString();
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -26,7 +34,7 @@ function makeContact(overrides: Partial<Contact> = {}): Contact {
     name: "Mom",
     relationship: "family",
     cadenceDays: 7,
-    createdAt: "2026-01-01T00:00:00Z",
+    createdAt: at(2026, 1, 1),
     ...overrides,
   };
 }
@@ -36,7 +44,7 @@ function makeChore(overrides: Partial<Chore> = {}): Chore {
     id: "ch1",
     title: "Water plants",
     recurrenceDays: 7,
-    createdAt: "2026-01-01T00:00:00Z",
+    createdAt: at(2026, 1, 1),
     ...overrides,
   };
 }
@@ -50,28 +58,28 @@ function makeTask(overrides: Partial<Task> = {}): Task {
     effort: "quick",
     important: false,
     status: "open",
-    createdAt: "2026-01-01T00:00:00Z",
+    createdAt: at(2026, 1, 1),
     ...overrides,
   };
 }
 
 describe("dueChores / upcomingChores", () => {
   it("surfaces a chore whose recurrence has elapsed", () => {
-    const chore = makeChore({ lastDoneAt: "2026-07-01T00:00:00Z", recurrenceDays: 7 });
+    const chore = makeChore({ lastDoneAt: at(2026, 7, 1), recurrenceDays: 7 });
     const due = dueChores([chore]);
     expect(due).toHaveLength(1);
     expect(due[0].chore.id).toBe("ch1");
   });
 
   it("excludes a chore that isn't due yet, and lists it as upcoming instead", () => {
-    const chore = makeChore({ lastDoneAt: "2026-07-19T00:00:00Z", recurrenceDays: 7 });
+    const chore = makeChore({ lastDoneAt: at(2026, 7, 19), recurrenceDays: 7 });
     expect(dueChores([chore])).toHaveLength(0);
     const upcoming = upcomingChores([chore]);
     expect(upcoming).toHaveLength(1);
   });
 
   it("excludes archived chores", () => {
-    const chore = makeChore({ lastDoneAt: "2026-07-01T00:00:00Z", archived: true });
+    const chore = makeChore({ lastDoneAt: at(2026, 7, 1), archived: true });
     expect(dueChores([chore])).toHaveLength(0);
   });
 });
@@ -98,8 +106,8 @@ describe("upcomingBirthdays", () => {
 
 describe("todayAgenda", () => {
   it("merges contacts, chores, and tasks and caps to the budget", () => {
-    const contact = makeContact({ lastContactAt: "2026-07-01T00:00:00Z", cadenceDays: 7 });
-    const chore = makeChore({ lastDoneAt: "2026-07-01T00:00:00Z", recurrenceDays: 7 });
+    const contact = makeContact({ lastContactAt: at(2026, 7, 1), cadenceDays: 7 });
+    const chore = makeChore({ lastDoneAt: at(2026, 7, 1), recurrenceDays: 7 });
     const task = makeTask({ important: true });
     const agenda = todayAgenda([contact], [chore], [task], 2);
     expect(agenda).toHaveLength(2);
@@ -107,7 +115,7 @@ describe("todayAgenda", () => {
 
   it("excludes items snoozed into the future", () => {
     const contact = makeContact({
-      lastContactAt: "2026-07-01T00:00:00Z",
+      lastContactAt: at(2026, 7, 1),
       cadenceDays: 7,
       snoozedUntil: "2026-07-21",
     });
@@ -117,7 +125,7 @@ describe("todayAgenda", () => {
 
   it("includes an item snoozed into the past (snooze has expired)", () => {
     const contact = makeContact({
-      lastContactAt: "2026-07-01T00:00:00Z",
+      lastContactAt: at(2026, 7, 1),
       cadenceDays: 7,
       snoozedUntil: "2026-07-19",
     });
@@ -127,7 +135,7 @@ describe("todayAgenda", () => {
 
   it("deduplicates a contact that is both cadence-due and has an upcoming birthday", () => {
     const contact = makeContact({
-      lastContactAt: "2026-07-01T00:00:00Z",
+      lastContactAt: at(2026, 7, 1),
       cadenceDays: 7,
       birthday: "07-22",
     });
@@ -182,8 +190,8 @@ describe("estimateAgendaMinutes", () => {
 });
 
 describe("currentStreak", () => {
-  function event(at: string): AppEvent {
-    return { id: at, kind: "task-done", refId: "x", label: "x", at };
+  function event(instant: string): AppEvent {
+    return { id: instant, kind: "task-done", refId: "x", label: "x", at: instant };
   }
 
   it("is 0 with no events", () => {
@@ -192,20 +200,20 @@ describe("currentStreak", () => {
 
   it("counts consecutive days ending today", () => {
     const events = [
-      event("2026-07-20T09:00:00Z"),
-      event("2026-07-19T09:00:00Z"),
-      event("2026-07-18T09:00:00Z"),
+      event(at(2026, 7, 20, 9)),
+      event(at(2026, 7, 19, 9)),
+      event(at(2026, 7, 18, 9)),
     ];
     expect(currentStreak(events)).toBe(3);
   });
 
   it("still counts a streak that ended yesterday (today not yet tended)", () => {
-    const events = [event("2026-07-19T09:00:00Z"), event("2026-07-18T09:00:00Z")];
+    const events = [event(at(2026, 7, 19, 9)), event(at(2026, 7, 18, 9))];
     expect(currentStreak(events)).toBe(2);
   });
 
   it("is 0 once the streak has a gap before yesterday", () => {
-    const events = [event("2026-07-17T09:00:00Z")];
+    const events = [event(at(2026, 7, 17, 9))];
     expect(currentStreak(events)).toBe(0);
   });
 });

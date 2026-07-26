@@ -15,5 +15,9 @@ jobs:
           node-version: 24
       - run: npm ci --legacy-peer-deps
       - run: npx tsc --noEmit
+      - run: npm run lint
       - run: npm test
+      # The pure date/selector layer, rerun under four offsets. A UTC-only
+      # suite is what let three timezone bugs ship past 116 green tests.
+      - run: npm run test:tz
       - run: npm run build

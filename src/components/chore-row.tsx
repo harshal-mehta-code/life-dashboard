@@ -4,8 +4,8 @@ import { useState } from "react";
 import { Chore } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { useAppStore } from "@/lib/store";
-import { formatCadence, relativeDueLabel } from "@/lib/date-utils";
-import { addDaysISO } from "@/lib/date-utils";
+import { addDaysISO, daysSince, formatCadence, relativeDueLabel, todayDateISO } from "@/lib/date-utils";
+import { nextDueDateISO } from "@/lib/selectors";
 import { Check, MoreVertical, Pencil, Trash2, CalendarPlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -23,9 +23,10 @@ export function ChoreRow({ chore, showMenu = true }: { chore: Chore; showMenu?: 
   const deleteChore = useAppStore((s) => s.deleteChore);
   const [editOpen, setEditOpen] = useState(false);
 
-  const anchor = (chore.lastDoneAt ?? chore.createdAt).slice(0, 10);
-  const nextDueISO = addDaysISO(anchor, chore.recurrenceDays);
-  const overdue = new Date(nextDueISO) < new Date(new Date().toDateString());
+  const nextDueISO = nextDueDateISO(chore);
+  // Strictly *past* the due day. Due today is not overdue — the whole point of
+  // the product's tone is that today isn't a debt yet.
+  const overdue = daysSince(nextDueISO) > 0;
 
   return (
     <div className="group flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5 shadow-sm">
@@ -55,7 +56,7 @@ export function ChoreRow({ chore, showMenu = true }: { chore: Chore; showMenu?: 
           completeChore(chore.id);
           toast.success("Done", {
             description: `Next up ${relativeDueLabel(
-              addDaysISO(new Date().toISOString().slice(0, 10), chore.recurrenceDays)
+              addDaysISO(todayDateISO(), chore.recurrenceDays)
             )}`,
           });
         }}

@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:tz": "for tz in UTC America/Los_Angeles Asia/Kolkata Pacific/Chatham; do echo \"── TZ=$tz ──\"; TZ=$tz vitest run src/lib || exit 1; done"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",

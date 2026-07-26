@@ -1,7 +1,7 @@
 "use client";
 
 import { ReactNode } from "react";
-import { AgendaItem } from "@/lib/selectors";
+import { AgendaItem, nextDueDateISO } from "@/lib/selectors";
 import { useAppStore } from "@/lib/store";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
@@ -119,8 +119,7 @@ export function AgendaRow({ item }: { item: AgendaItem }) {
 
   if (item.kind === "chore") {
     const { chore } = item;
-    const anchor = (chore.lastDoneAt ?? chore.createdAt).slice(0, 10);
-    const nextDueISO = addDaysISO(anchor, chore.recurrenceDays);
+    const nextDueISO = nextDueDateISO(chore);
     return (
       <div className="group flex items-center gap-3 py-3">
         <div className="min-w-0 flex-1">

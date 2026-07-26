@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/empty-state";
 import { Plus, ListChecks } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TaskCategory } from "@/lib/types";
+import { parseISO } from "date-fns";
 
 const filters: { value: TaskCategory | "all"; label: string }[] = [
   { value: "all", label: "All" },
@@ -41,15 +42,17 @@ export default function TasksPage() {
     [tasks, filter]
   );
 
+  // Sorting by instant, not by day — `parseISO` rather than `new Date(string)`,
+  // which is banned repo-wide because its date-only parsing is UTC-based.
   const open = filtered
     .filter((t) => t.status === "open")
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    .sort((a, b) => parseISO(b.createdAt).getTime() - parseISO(a.createdAt).getTime());
   const done = filtered
     .filter((t) => t.status === "done")
     .sort(
       (a, b) =>
-        new Date(b.completedAt ?? b.createdAt).getTime() -
-        new Date(a.completedAt ?? a.createdAt).getTime()
+        parseISO(b.completedAt ?? b.createdAt).getTime() -
+        parseISO(a.completedAt ?? a.createdAt).getTime()
     );
 
   return (

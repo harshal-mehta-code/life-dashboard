@@ -8,28 +8,17 @@ import { ChoreRow } from "@/components/chore-row";
 import { ChoreDialog } from "@/components/chore-dialog";
 import { EmptyState } from "@/components/empty-state";
 import { Plus, Repeat } from "lucide-react";
-import { dueChores } from "@/lib/selectors";
-import { addDaysISO } from "@/lib/date-utils";
+import { dueChores, upcomingChores } from "@/lib/selectors";
 
 export default function ChoresPage() {
   const chores = useAppStore((s) => s.chores);
   const [addOpen, setAddOpen] = useState(false);
 
   const due = useMemo(() => dueChores(chores), [chores]);
-  const dueIds = useMemo(() => new Set(due.map((d) => d.chore.id)), [due]);
-
-  const upcoming = useMemo(
-    () =>
-      chores
-        .filter((c) => !dueIds.has(c.id))
-        .map((chore) => {
-          const anchor = (chore.lastDoneAt ?? chore.createdAt).slice(0, 10);
-          const nextDueISO = addDaysISO(anchor, chore.recurrenceDays);
-          return { chore, nextDueISO };
-        })
-        .sort((a, b) => (a.nextDueISO < b.nextDueISO ? -1 : 1)),
-    [chores, dueIds]
-  );
+  // `Infinity` because this page lists every chore that isn't due yet, not just
+  // the next week's worth. Same selector the rest of the app uses — this page
+  // used to re-implement it inline, slightly differently.
+  const upcoming = useMemo(() => upcomingChores(chores, Infinity), [chores]);
 
   return (
     <div className="mx-auto max-w-2xl">

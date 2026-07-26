@@ -124,3 +124,44 @@ describe("contactToCalendarConfig", () => {
     expect(config.title).toContain("Sam");
   });
 });
+
+describe("RFC 5545 line folding", () => {
+  const octets = (s: string) => new TextEncoder().encode(s).length;
+
+  it("keeps every content line within 75 octets", () => {
+    const ics = buildICS({
+      uid: "tend-chore-long@tend.app",
+      title:
+        "Clean the windows in the upstairs bedroom and the stairwell landing before the weekend",
+      description:
+        "Reschedules automatically in Tend when you mark it done — this is just the next reminder.",
+      dateISO: "2026-08-15",
+    });
+    for (const line of ics.split("\r\n")) {
+      expect(octets(line)).toBeLessThanOrEqual(75);
+    }
+  });
+
+  it("marks folded continuations with a single leading space, so unfolding restores the original", () => {
+    const title = "x".repeat(200);
+    const ics = buildICS({ uid: "u@tend.app", title, dateISO: "2026-08-15" });
+    const unfolded = ics.replace(/\r\n /g, "");
+    expect(unfolded).toContain(`SUMMARY:${title}`);
+  });
+
+  it("never splits a multi-byte character across a fold", () => {
+    const ics = buildICS({
+      uid: "u@tend.app",
+      title: "🌱".repeat(40),
+      dateISO: "2026-08-15",
+    });
+    expect(ics).not.toContain("�");
+    const unfolded = ics.replace(/\r\n /g, "");
+    expect(unfolded).toContain(`SUMMARY:${"🌱".repeat(40)}`);
+  });
+
+  it("leaves short lines untouched", () => {
+    const ics = buildICS({ uid: "u@tend.app", title: "Water plants", dateISO: "2026-08-15" });
+    expect(ics).toContain("SUMMARY:Water plants\r\n");
+  });
+});

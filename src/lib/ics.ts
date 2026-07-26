@@ -1,5 +1,5 @@
 import { Chore, Contact, Task } from "./types";
-import { addDaysISO, formatCadence } from "./date-utils";
+import { addDaysISO, formatCadence, todayDateISO } from "./date-utils";
 
 export interface CalendarEventConfig {
   uid: string;
@@ -37,6 +37,40 @@ function addMinutes(dateISO: string, time: string, minutes: number): { dateISO: 
 
 function escapeICS(text: string): string {
   return text.replace(/[\\;,]/g, (m) => `\\${m}`).replace(/\n/g, "\\n");
+}
+
+/**
+ * RFC 5545 §3.1: a content line MUST NOT be longer than 75 **octets**, and
+ * longer lines are folded by inserting CRLF followed by a single space. A long
+ * chore title plus `choreToCalendarConfig`'s boilerplate DESCRIPTION comfortably
+ * exceeds that. Lenient parsers cope; strict ones reject the file.
+ *
+ * Counted in UTF-8 bytes, and split between code points so an emoji in a title
+ * never gets cut in half. The leading space on a continuation line counts
+ * toward its own 75, hence the 74-byte budget after the first.
+ */
+function foldICSLine(line: string): string {
+  const encoder = new TextEncoder();
+  if (encoder.encode(line).length <= 75) return line;
+
+  const segments: string[] = [];
+  let current = "";
+  let currentBytes = 0;
+  let budget = 75;
+
+  for (const char of line) {
+    const charBytes = encoder.encode(char).length;
+    if (currentBytes + charBytes > budget) {
+      segments.push(current);
+      current = "";
+      currentBytes = 0;
+      budget = 74; // continuation lines lose one octet to the leading space
+    }
+    current += char;
+    currentBytes += charBytes;
+  }
+  segments.push(current);
+  return segments.join("\r\n ");
 }
 
 /** Builds a single-event .ics file (RFC 5545). Timestamps are in the device's local time, floating (no TZID) for simplicity. */
@@ -79,7 +113,7 @@ export function buildICS(config: CalendarEventConfig): string {
     );
   }
   lines.push("END:VEVENT", "END:VCALENDAR");
-  return lines.join("\r\n");
+  return lines.map(foldICSLine).join("\r\n");
 }
 
 /** Triggers a client-side download of the .ics file — tapping it on iOS/Android opens the native "add to calendar" sheet. */
@@ -117,7 +151,7 @@ export function taskToCalendarConfig(task: Task): CalendarEventConfig {
     uid: `tend-task-${task.id}@tend.app`,
     title: task.title,
     description: task.notes,
-    dateISO: task.dueDate ?? new Date().toISOString().slice(0, 10),
+    dateISO: task.dueDate ?? todayDateISO(),
     alarmMinutesBefore: 30,
   };
 }
@@ -144,7 +178,7 @@ export function contactToCalendarConfig(contact: Contact): CalendarEventConfig {
     uid: `tend-contact-${contact.id}@tend.app`,
     title: `Reach out to ${contact.name}`,
     description: `A ${formatCadence(contact.cadenceDays)} nudge from Tend to stay in touch.`,
-    dateISO: addDaysISO(new Date().toISOString().slice(0, 10), 1),
+    dateISO: addDaysISO(todayDateISO(), 1),
     rrule: `FREQ=DAILY;INTERVAL=${contact.cadenceDays}`,
     alarmMinutesBefore: 30,
   };

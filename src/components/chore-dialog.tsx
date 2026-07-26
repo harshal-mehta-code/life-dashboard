@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/select";
 import { useAppStore } from "@/lib/store";
 import { Chore } from "@/lib/types";
+import { localDateToInstantISO, todayDateISO, toLocalDateISO } from "@/lib/date-utils";
 import { toast } from "sonner";
 
 const recurrencePresets = [
@@ -51,7 +52,7 @@ export function ChoreDialog({
   const [title, setTitle] = useState(() => (open ? chore?.title ?? "" : ""));
   const [recurrenceDays, setRecurrenceDays] = useState(() => (open ? chore?.recurrenceDays ?? 30 : 30));
   const [notes, setNotes] = useState(() => (open ? chore?.notes ?? "" : ""));
-  const [lastDoneAt, setLastDoneAt] = useState(() => (open ? chore?.lastDoneAt?.slice(0, 10) ?? "" : ""));
+  const [lastDoneAt, setLastDoneAt] = useState(() => (open ? chore?.lastDoneAt ? toLocalDateISO(chore.lastDoneAt) : "" : ""));
 
   // Reset fields when the dialog transitions to open, without an effect —
   // see https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes
@@ -62,14 +63,14 @@ export function ChoreDialog({
       setTitle(chore?.title ?? "");
       setRecurrenceDays(chore?.recurrenceDays ?? 30);
       setNotes(chore?.notes ?? "");
-      setLastDoneAt(chore?.lastDoneAt?.slice(0, 10) ?? "");
+      setLastDoneAt(chore?.lastDoneAt ? toLocalDateISO(chore.lastDoneAt) : "");
     }
   }
 
   const submit = () => {
     const trimmed = title.trim();
     if (!trimmed) return;
-    const lastDoneAtISO = lastDoneAt ? new Date(`${lastDoneAt}T00:00:00`).toISOString() : undefined;
+    const lastDoneAtISO = lastDoneAt ? localDateToInstantISO(lastDoneAt) : undefined;
     if (chore) {
       updateChore(chore.id, {
         title: trimmed,
@@ -130,7 +131,7 @@ export function ChoreDialog({
               type="date"
               value={lastDoneAt}
               onChange={(e) => setLastDoneAt(e.target.value)}
-              max={new Date().toISOString().slice(0, 10)}
+              max={todayDateISO()}
             />
             <p className="text-xs text-muted-foreground">
               Already did this recently? Set when, so the next due date is accurate. Leave blank if
