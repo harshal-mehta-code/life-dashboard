@@ -14,8 +14,9 @@ keep.
 - Append-only `events[]` log + a quiet streak indicator.
 - Guilt-free "not today" snooze on tasks.
 - `.ics` calendar export (single-occurrence for completion-anchored chores,
-  recurring `RRULE` for people cadences) + Google Calendar quick-add links.
-  No backend or OAuth required.
+  recurring `RRULE` for people cadences). No backend or OAuth required.
+  (A `googleCalendarUrl()` helper was also written and tested, but was never
+  reachable from any UI — it was removed in v6 rather than left as a claim.)
 
 ## Shipped in v3 (for reference)
 

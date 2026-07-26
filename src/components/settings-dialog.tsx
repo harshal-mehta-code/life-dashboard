@@ -10,9 +10,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { todayDateISO } from "@/lib/date-utils";
 import { useAppStore } from "@/lib/store";
+import { parsePersistableData } from "@/lib/schema";
 import { toast } from "sonner";
-import { Download, Upload } from "lucide-react";
+import { Download, Upload, Sparkles } from "lucide-react";
 
 export function SettingsDialog({
   open,
@@ -23,6 +25,16 @@ export function SettingsDialog({
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const importData = useAppStore((s) => s.importData);
+  const loadSampleData = useAppStore((s) => s.loadSampleData);
+  const isEmpty = useAppStore(
+    (s) =>
+      s.tasks.length === 0 &&
+      s.chores.length === 0 &&
+      s.contacts.length === 0 &&
+      s.groceries.length === 0 &&
+      s.usualGroceryItems.length === 0 &&
+      s.events.length === 0
+  );
 
   const exportData = () => {
     const state = useAppStore.getState();
@@ -42,7 +54,7 @@ export function SettingsDialog({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `tend-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `tend-backup-${todayDateISO()}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -53,34 +65,49 @@ export function SettingsDialog({
   const handleFile = (file: File) => {
     const reader = new FileReader();
     reader.onload = () => {
+      let parsed: unknown;
       try {
-        const parsed = JSON.parse(reader.result as string);
-        if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.tasks)) {
-          throw new Error("invalid");
-        }
-        const confirmed = window.confirm(
-          "This replaces everything currently in Tend with this backup. Continue?"
-        );
-        if (!confirmed) return;
-        importData({
-          tasks: parsed.tasks ?? [],
-          chores: parsed.chores ?? [],
-          contacts: parsed.contacts ?? [],
-          interactions: parsed.interactions ?? [],
-          groceries: parsed.groceries ?? [],
-          usualGroceryItems: parsed.usualGroceryItems ?? [],
-          events: parsed.events ?? [],
-          settings: parsed.settings ?? { todayBudget: 6, hasSeenWelcome: false },
-        });
-        toast.success("Restored", { description: "Your data has been imported." });
-        onOpenChange(false);
+        parsed = JSON.parse(reader.result as string);
       } catch {
         toast.error("Couldn't read that file", {
           description: "Make sure it's a Tend export .json file.",
         });
+        return;
       }
+
+      const result = parsePersistableData(parsed);
+      if (!result.ok) {
+        const [first, ...rest] = result.errors;
+        toast.error("Couldn't import that file", {
+          description:
+            rest.length > 0 ? `${first} (+${rest.length} more)` : first,
+        });
+        return;
+      }
+
+      const confirmed = window.confirm(
+        "This replaces everything currently in Tend with this backup. Continue?"
+      );
+      if (!confirmed) return;
+      importData(result.value);
+      toast.success("Restored", { description: "Your data has been imported." });
+      onOpenChange(false);
     };
     reader.readAsText(file);
+  };
+
+  const handleLoadSampleData = () => {
+    if (!isEmpty) {
+      const confirmed = window.confirm(
+        "This replaces everything currently in Tend with sample data. Continue?"
+      );
+      if (!confirmed) return;
+    }
+    loadSampleData();
+    toast.success("Sample data loaded", {
+      description: "A few example tasks, chores, and contacts to explore Tend with.",
+    });
+    onOpenChange(false);
   };
 
   return (
@@ -119,6 +146,13 @@ export function SettingsDialog({
               e.target.value = "";
             }}
           />
+          <Button
+            variant="outline"
+            className="w-full justify-start gap-2"
+            onClick={handleLoadSampleData}
+          >
+            <Sparkles className="h-4 w-4" /> Load sample data
+          </Button>
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>

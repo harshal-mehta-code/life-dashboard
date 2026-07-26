@@ -8,6 +8,12 @@ import Foundation
 ///  - All "days since / until" math is **calendar-day difference in the local calendar**
 ///    (mirroring date-fns `differenceInCalendarDays`), never raw 24h-interval math.
 enum DateUtils {
+    /// Test seam for "current time". Production code never sets this — it always resolves to the
+    /// real system clock — so app behavior is unchanged. XCTest cases pin it to a fixed instant
+    /// (see `TendTests/DateUtilsTests.swift` / `SelectorsTests.swift`) so date-math assertions are
+    /// deterministic instead of drifting with the day the tests happen to run.
+    static var now: () -> Date = { Date() }
+
     // MARK: - Formatters
 
     /// ISO8601 with fractional seconds, e.g. "2026-07-21T12:34:56.789Z" (matches JS `toISOString()`).
@@ -49,7 +55,7 @@ enum DateUtils {
     /// Non-crashing parse for live user data: falls back to "now" if the string is unparseable,
     /// so day-diff math degrades to 0 rather than force-unwrapping.
     private static func parseOrNow(_ s: String) -> Date {
-        parseFlexible(s) ?? Date()
+        parseFlexible(s) ?? now()
     }
 
     /// Calendar-day difference `left - right` in the local calendar (date-fns `differenceInCalendarDays`).
@@ -63,11 +69,11 @@ enum DateUtils {
     // MARK: - Core
 
     static func nowISO() -> String {
-        isoWithFraction.string(from: Date())
+        isoWithFraction.string(from: now())
     }
 
     static func todayDateISO() -> String {
-        dateOnlyFormatter.string(from: Date())
+        dateOnlyFormatter.string(from: now())
     }
 
     /// Formats an arbitrary `Date` as "yyyy-MM-dd" in the local calendar — used when a SwiftUI
@@ -89,23 +95,23 @@ enum DateUtils {
     }
 
     static func daysSince(_ dateISO: String) -> Int {
-        calendarDayDiff(Date(), parseOrNow(dateISO))
+        calendarDayDiff(now(), parseOrNow(dateISO))
     }
 
     static func isPastOrToday(_ dateISO: String) -> Bool {
-        calendarDayDiff(parseOrNow(dateISO), Date()) <= 0
+        calendarDayDiff(parseOrNow(dateISO), now()) <= 0
     }
 
     static func isToday(_ dateISO: String) -> Bool {
         guard let d = parseFlexible(dateISO) else { return false }
-        return Calendar.current.isDateInToday(d)
+        return Calendar.current.isDate(d, inSameDayAs: now())
     }
 
     // MARK: - Labels
 
     /// Human relative label for a due/anchor date, e.g. "3 days overdue", "today", "in 5 days".
     static func relativeDueLabel(_ dateISO: String) -> String {
-        let diff = calendarDayDiff(parseOrNow(dateISO), Date())
+        let diff = calendarDayDiff(parseOrNow(dateISO), now())
         if diff == 0 { return "today" }
         if diff == 1 { return "tomorrow" }
         if diff > 1 { return "in \(diff) days" }
@@ -126,7 +132,7 @@ enum DateUtils {
 
     /// Calm, guilt-free phrasing for a due/anchor date — used on the Today view instead of "N days overdue".
     static func gentleDueLabel(_ dateISO: String) -> String {
-        let diff = calendarDayDiff(parseOrNow(dateISO), Date())
+        let diff = calendarDayDiff(parseOrNow(dateISO), now())
         if diff == 0 { return "today" }
         if diff == 1 { return "tomorrow" }
         if diff > 1 { return "in \(diff) days" }
@@ -146,7 +152,7 @@ enum DateUtils {
         else { return nil }
 
         let cal = Calendar.current
-        let today = cal.startOfDay(for: Date())
+        let today = cal.startOfDay(for: now())
         let year = cal.component(.year, from: today)
 
         guard let thisYear = cal.date(from: DateComponents(year: year, month: mm, day: dd)) else {
@@ -181,7 +187,7 @@ enum DateUtils {
 
     /// The coming Saturday — today itself if today is already Sat/Sun. Used by the "This weekend" reschedule preset.
     static func thisWeekendISO() -> String {
-        let weekday = Calendar.current.component(.weekday, from: Date()) // 1 = Sun, 7 = Sat
+        let weekday = Calendar.current.component(.weekday, from: now()) // 1 = Sun, 7 = Sat
         if weekday == 1 || weekday == 7 { return todayDateISO() }
         let daysUntilSaturday = 7 - weekday
         return addDaysISO(todayDateISO(), daysUntilSaturday)

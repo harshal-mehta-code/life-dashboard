@@ -117,3 +117,16 @@ struct PersistableData: Codable {
     var events: [AppEvent]
     var settings: AppSettings
 }
+
+extension PersistableData {
+    /// A blank store — no seed content. Used when a decode failure means we can't trust either
+    /// the corrupt bytes or a seed (seed would look like real data and invite the user to build on
+    /// top of it before the underlying problem is even understood). See `AppStore.init`.
+    static var empty: PersistableData {
+        PersistableData(
+            tasks: [], chores: [], contacts: [], interactions: [], groceries: [],
+            usualGroceryItems: [], events: [],
+            settings: AppSettings(todayBudget: 6, hasSeenWelcome: true)
+        )
+    }
+}

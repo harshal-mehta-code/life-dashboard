@@ -7,7 +7,6 @@ import {
   formatCadence,
   gentleDueLabel,
   isPastOrToday,
-  isToday,
   relativeDueLabel,
   relativeSinceLabel,
   todayDateISO,
@@ -80,13 +79,6 @@ describe("isPastOrToday", () => {
 
   it("is false for a future date", () => {
     expect(isPastOrToday("2026-07-21")).toBe(false);
-  });
-});
-
-describe("isToday", () => {
-  it("matches today's date", () => {
-    expect(isToday("2026-07-20")).toBe(true);
-    expect(isToday("2026-07-19")).toBe(false);
   });
 });
 

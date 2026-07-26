@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { useAppStore } from "@/lib/store";
 import { todayAgenda, currentStreak, estimateAgendaMinutes } from "@/lib/selectors";
 import { QuickCapture } from "@/components/quick-capture";
@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { ShoppingBasket, Sprout, Flower2, TreeDeciduous, Settings } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { useHydrated } from "@/components/store-hydration";
 
 function greeting() {
   const h = new Date().getHours();
@@ -21,8 +22,7 @@ function greeting() {
 }
 
 export default function TodayPage() {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const hydrated = useHydrated();
   const [focusMode, setFocusMode] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -32,6 +32,7 @@ export default function TodayPage() {
   const groceries = useAppStore((s) => s.groceries);
   const events = useAppStore((s) => s.events);
   const budget = useAppStore((s) => s.settings.todayBudget);
+  const loadError = useAppStore((s) => s.loadError);
 
   const agenda = useMemo(
     () => todayAgenda(contacts, chores, tasks, budget),
@@ -41,26 +42,32 @@ export default function TodayPage() {
   const minutes = useMemo(() => estimateAgendaMinutes(agenda), [agenda]);
   const groceriesLeft = groceries.filter((g) => !g.checked).length;
 
-  const todayLabel = new Date().toLocaleDateString(undefined, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  });
+  // Both of these read the clock, so a prerendered value would be stale from
+  // the moment it was built — the deployed HTML used to greet everyone with
+  // "Good evening" on whatever date the last deploy happened. A non-breaking
+  // space holds the line's height until hydration so nothing jumps.
+  const todayLabel = hydrated
+    ? new Date().toLocaleDateString(undefined, {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+      })
+    : "\u00A0";
 
   return (
     <div className="mx-auto max-w-2xl px-4 pt-8 pb-4 sm:px-8">
       <div className="mb-5 flex items-start justify-between gap-3">
         <div>
           <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
-            {greeting()}
+            {hydrated ? greeting() : "\u00A0"}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {todayLabel}
-            {mounted && agenda.length > 0 && ` · about ${minutes} minutes today`}
+            {hydrated && agenda.length > 0 && ` · about ${minutes} minutes today`}
           </p>
         </div>
         <div className="mt-1 flex shrink-0 items-center gap-1.5">
-          {mounted && streak >= 2 && (
+          {hydrated && streak >= 2 && (
             <div className="flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
               {streak >= 10 ? (
                 <TreeDeciduous className="h-3.5 w-3.5" />
@@ -86,11 +93,27 @@ export default function TodayPage() {
 
       <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
 
+      {loadError && (
+        <div
+          role="alert"
+          className="mb-5 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm"
+        >
+          <p className="font-medium">Tend couldn&apos;t read your saved data</p>
+          <p className="mt-1 text-muted-foreground">{loadError}</p>
+          <button
+            className="mt-2 text-xs font-medium text-primary underline underline-offset-2"
+            onClick={() => setSettingsOpen(true)}
+          >
+            Import a backup
+          </button>
+        </div>
+      )}
+
       <div className="mb-6">
         <QuickCapture />
       </div>
 
-      {!mounted ? null : agenda.length === 0 ? (
+      {!hydrated ? null : agenda.length === 0 ? (
         <EmptyState
           icon={Sprout}
           title="You've tended everything"
@@ -141,7 +164,7 @@ export default function TodayPage() {
         </>
       )}
 
-      {mounted && groceriesLeft > 0 && (
+      {hydrated && groceriesLeft > 0 && (
         <Link
           href="/groceries"
           className="flex items-center gap-3 rounded-xl border border-border px-4 py-3 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/30 hover:text-primary"

@@ -5,6 +5,8 @@ import { SidebarNav } from "@/components/sidebar-nav";
 import { MobileNav } from "@/components/mobile-nav";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
+import { ServiceWorkerRegister } from "@/components/service-worker-register";
+import { StoreHydration } from "@/components/store-hydration";
 
 const geistSans = Geist({
   variable: "--font-sans",
@@ -56,14 +58,17 @@ export default function RootLayout({
           enableSystem={false}
           disableTransitionOnChange
         >
-          <div className="flex min-h-full">
-            <SidebarNav />
-            <div className="flex min-h-full flex-1 flex-col">
-              <main className="flex-1 pb-24 md:pb-8">{children}</main>
+          <StoreHydration>
+            <div className="flex min-h-full">
+              <SidebarNav />
+              <div className="flex min-h-full flex-1 flex-col">
+                <main className="flex-1 pb-24 md:pb-8">{children}</main>
+              </div>
             </div>
-          </div>
-          <MobileNav />
+            <MobileNav />
+          </StoreHydration>
           <Toaster position="top-center" />
+          <ServiceWorkerRegister />
         </ThemeProvider>
       </body>
     </html>

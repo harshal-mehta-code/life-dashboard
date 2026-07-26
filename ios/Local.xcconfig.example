@@ -1,0 +1,7 @@
+// Copy this file to `Local.xcconfig` (already gitignored — it will never be committed) and fill
+// in your own Apple Developer Team ID to enable automatic code signing for on-device builds in
+// Xcode.
+//
+// Not required for simulator builds, `xcodegen generate`, or `xcodebuild test` in CI — those all
+// work fine with this file absent (CI passes CODE_SIGNING_ALLOWED=NO explicitly).
+DEVELOPMENT_TEAM = YOUR_TEAM_ID_HERE

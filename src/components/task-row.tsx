@@ -23,6 +23,7 @@ const contextIcon = {
 export function TaskRow({ task, showDelete = true }: { task: Task; showDelete?: boolean }) {
   const toggleTaskDone = useAppStore((s) => s.toggleTaskDone);
   const deleteTask = useAppStore((s) => s.deleteTask);
+  const undoLastDelete = useAppStore((s) => s.undoLastDelete);
   const Icon = contextIcon[task.context];
   const isDone = task.status === "done";
   const [editOpen, setEditOpen] = useState(false);
@@ -91,7 +92,13 @@ export function TaskRow({ task, showDelete = true }: { task: Task; showDelete?: 
           size="icon"
           className="h-8 w-8 shrink-0 text-muted-foreground opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
           aria-label={`Delete ${task.title}`}
-          onClick={() => deleteTask(task.id)}
+          onClick={() => {
+            deleteTask(task.id);
+            toast("Deleted", {
+              description: task.title,
+              action: { label: "Undo", onClick: () => undoLastDelete() },
+            });
+          }}
         >
           <Trash2 className="h-4 w-4" />
         </Button>

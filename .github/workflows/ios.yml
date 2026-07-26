@@ -1,0 +1,61 @@
+name: iOS
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      # Resolve a concrete simulator UDID (rather than just a device name) so this can't hit
+      # xcodebuild's "no device matching {name, OS:latest}" failure mode, which happens whenever
+      # a runner has multiple iOS runtimes installed and the newest one doesn't happen to include
+      # the device model picked by name alone.
+      - name: Select an available iOS simulator
+        id: destination
+        run: |
+          UDID=$(python3 - <<'PY'
+          import json, subprocess, sys
+          out = subprocess.run(
+              ["xcrun", "simctl", "list", "devices", "available", "-j"],
+              capture_output=True, text=True, check=True,
+          ).stdout
+          data = json.loads(out)
+          for devices in data["devices"].values():
+              for d in devices:
+                  if d.get("isAvailable", True) and d.get("name", "").startswith("iPhone"):
+                      print(d["udid"])
+                      sys.exit(0)
+          sys.exit(1)
+          PY
+          )
+          if [ -z "$UDID" ]; then
+            echo "::error::No available iPhone simulator found on this runner." >&2
+            xcrun simctl list devices available >&2
+            exit 1
+          fi
+          echo "Using simulator udid: $UDID"
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+
+      # CODE_SIGNING_ALLOWED=NO lets this build without a Developer Team ID (see
+      # ios/Config.xcconfig / ios/Local.xcconfig.example) — the simulator doesn't need signing.
+      - name: Build and run tests (TendTests)
+        run: |
+          xcodebuild test \
+            -project Tend.xcodeproj \
+            -scheme Tend \
+            -destination "platform=iOS Simulator,id=${{ steps.destination.outputs.udid }}" \
+            CODE_SIGNING_ALLOWED=NO

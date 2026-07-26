@@ -21,6 +21,7 @@ import { buildICS, choreToCalendarConfig, downloadICS } from "@/lib/ics";
 export function ChoreRow({ chore, showMenu = true }: { chore: Chore; showMenu?: boolean }) {
   const completeChore = useAppStore((s) => s.completeChore);
   const deleteChore = useAppStore((s) => s.deleteChore);
+  const undoLastDelete = useAppStore((s) => s.undoLastDelete);
   const [editOpen, setEditOpen] = useState(false);
 
   const nextDueISO = nextDueDateISO(chore);
@@ -81,7 +82,16 @@ export function ChoreRow({ chore, showMenu = true }: { chore: Chore; showMenu?: 
             <DropdownMenuItem onClick={() => setEditOpen(true)}>
               <Pencil className="h-3.5 w-3.5" /> Edit
             </DropdownMenuItem>
-            <DropdownMenuItem variant="destructive" onClick={() => deleteChore(chore.id)}>
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => {
+                deleteChore(chore.id);
+                toast("Deleted", {
+                  description: chore.title,
+                  action: { label: "Undo", onClick: () => undoLastDelete() },
+                });
+              }}
+            >
               <Trash2 className="h-3.5 w-3.5" /> Delete
             </DropdownMenuItem>
           </DropdownMenuContent>

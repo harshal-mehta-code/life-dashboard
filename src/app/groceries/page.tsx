@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/empty-state";
 import { ShoppingBasket, Trash2, X, Star, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 export default function GroceriesPage() {
   const groceries = useAppStore((s) => s.groceries);
@@ -17,6 +18,7 @@ export default function GroceriesPage() {
   const toggleGroceryItem = useAppStore((s) => s.toggleGroceryItem);
   const deleteGroceryItem = useAppStore((s) => s.deleteGroceryItem);
   const clearCheckedGroceries = useAppStore((s) => s.clearCheckedGroceries);
+  const undoLastDelete = useAppStore((s) => s.undoLastDelete);
   const toggleUsualGroceryItem = useAppStore((s) => s.toggleUsualGroceryItem);
   const addUsualToList = useAppStore((s) => s.addUsualToList);
 
@@ -130,7 +132,13 @@ export default function GroceriesPage() {
                     size="icon"
                     className="h-8 w-8 shrink-0 text-muted-foreground opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
                     aria-label={`Delete ${item.name}`}
-                    onClick={() => deleteGroceryItem(item.id)}
+                    onClick={() => {
+                      deleteGroceryItem(item.id);
+                      toast("Removed", {
+                        description: item.name,
+                        action: { label: "Undo", onClick: () => undoLastDelete() },
+                      });
+                    }}
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -148,7 +156,13 @@ export default function GroceriesPage() {
                     variant="ghost"
                     size="sm"
                     className="h-7 gap-1 text-xs text-muted-foreground"
-                    onClick={clearCheckedGroceries}
+                    onClick={() => {
+                      const cleared = checked.length;
+                      clearCheckedGroceries();
+                      toast(`Cleared ${cleared} item${cleared === 1 ? "" : "s"}`, {
+                        action: { label: "Undo", onClick: () => undoLastDelete() },
+                      });
+                    }}
                   >
                     <X className="h-3 w-3" /> Clear
                   </Button>

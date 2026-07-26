@@ -129,23 +129,6 @@ export function downloadICS(filename: string, content: string) {
   URL.revokeObjectURL(url);
 }
 
-/** One-tap "Add to Google Calendar" link — no OAuth needed, handy on desktop/Android. */
-export function googleCalendarUrl(config: CalendarEventConfig): string {
-  const time = config.time ?? "09:00";
-  const duration = config.durationMinutes ?? 30;
-  const start = toICSDateTime(config.dateISO, time);
-  const endParts = addMinutes(config.dateISO, time, duration);
-  const end = toICSDateTime(endParts.dateISO, endParts.time);
-  const params = new URLSearchParams({
-    action: "TEMPLATE",
-    text: config.title,
-    dates: `${start}/${end}`,
-  });
-  if (config.description) params.set("details", config.description);
-  if (config.rrule) params.set("recur", `RRULE:${config.rrule}`);
-  return `https://calendar.google.com/calendar/render?${params.toString()}`;
-}
-
 export function taskToCalendarConfig(task: Task): CalendarEventConfig {
   return {
     uid: `tend-task-${task.id}@tend.app`,

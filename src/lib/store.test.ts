@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { useAppStore } from "./store";
+import { STORAGE_KEY, useAppStore, type PersistableData } from "./store";
 
 const EMPTY_BASELINE = {
   tasks: [],
@@ -10,7 +10,17 @@ const EMPTY_BASELINE = {
   usualGroceryItems: [],
   events: [],
   settings: { todayBudget: 6, hasSeenWelcome: false },
+  loadError: null,
 };
+
+function corruptKeys(): string[] {
+  const keys: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && key.startsWith(`${STORAGE_KEY}.corrupt.`)) keys.push(key);
+  }
+  return keys;
+}
 
 beforeEach(() => {
   localStorage.clear();
@@ -240,5 +250,216 @@ describe("importData / export shape", () => {
   it("importData preserves store actions (not just data)", () => {
     useAppStore.getState().importData(EMPTY_BASELINE);
     expect(typeof useAppStore.getState().addTask).toBe("function");
+  });
+
+  it("importData rejects an invalid payload and leaves state untouched", () => {
+    useAppStore.getState().addTask({ title: "Keep me" });
+    const before = useAppStore.getState().tasks;
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    useAppStore.getState().importData({
+      tasks: [],
+      chores: [],
+      // cadenceDays should be a positive number, not a string
+      contacts: [{ id: "c1", name: "Bad", relationship: "friend", cadenceDays: "weekly", createdAt: "2026-01-01T00:00:00Z" }],
+      interactions: [],
+      groceries: [],
+      usualGroceryItems: [],
+      events: [],
+      settings: { todayBudget: 6, hasSeenWelcome: false },
+    } as unknown as PersistableData);
+
+    expect(useAppStore.getState().tasks).toBe(before);
+    expect(useAppStore.getState().contacts).toEqual([]);
+    expect(consoleSpy).toHaveBeenCalled();
+    consoleSpy.mockRestore();
+  });
+});
+
+describe("default state", () => {
+  it("has no seeded data baked in", () => {
+    const initial = useAppStore.getInitialState();
+    expect(initial.tasks).toEqual([]);
+    expect(initial.chores).toEqual([]);
+    expect(initial.contacts).toEqual([]);
+    expect(initial.interactions).toEqual([]);
+    expect(initial.groceries).toEqual([]);
+    expect(initial.usualGroceryItems).toEqual([]);
+    expect(initial.events).toEqual([]);
+    expect(initial.settings).toEqual({ todayBudget: 6, hasSeenWelcome: false });
+    expect(initial.loadError).toBeNull();
+  });
+});
+
+describe("loadSampleData", () => {
+  it("populates the store with the seed dataset", () => {
+    useAppStore.getState().loadSampleData();
+    const state = useAppStore.getState();
+    expect(state.tasks.length).toBeGreaterThan(0);
+    expect(state.chores.length).toBeGreaterThan(0);
+    expect(state.contacts.some((c) => c.name === "Uncle Raj")).toBe(true);
+    expect(state.loadError).toBeNull();
+  });
+
+  it("replaces any existing data rather than appending to it", () => {
+    useAppStore.getState().addTask({ title: "Pre-existing task" });
+    useAppStore.getState().loadSampleData();
+    const { tasks } = useAppStore.getState();
+    expect(tasks.some((t) => t.title === "Pre-existing task")).toBe(false);
+  });
+});
+
+describe("rehydrate", () => {
+  it("recovers from bytes that aren't valid JSON: backs them up, starts empty, and surfaces loadError", () => {
+    localStorage.setItem(STORAGE_KEY, "{not valid json");
+
+    useAppStore.persist.rehydrate();
+
+    const state = useAppStore.getState();
+    expect(state.tasks).toEqual([]);
+    expect(state.loadError).toMatch(/couldn't be read/i);
+
+    const backups = corruptKeys();
+    expect(backups).toHaveLength(1);
+    expect(localStorage.getItem(backups[0])).toBe("{not valid json");
+  });
+
+  it("recovers from valid JSON that fails schema validation: backs it up, starts empty, and surfaces loadError", () => {
+    const raw = JSON.stringify({
+      state: {
+        tasks: [],
+        chores: [],
+        contacts: [{ id: "c1", name: "Bad", relationship: "friend", cadenceDays: "weekly", createdAt: "2026-01-01T00:00:00Z" }],
+        interactions: [],
+        groceries: [],
+        usualGroceryItems: [],
+        events: [],
+        settings: { todayBudget: 6, hasSeenWelcome: false },
+      },
+      version: 1,
+    });
+    localStorage.setItem(STORAGE_KEY, raw);
+
+    useAppStore.persist.rehydrate();
+
+    const state = useAppStore.getState();
+    expect(state.contacts).toEqual([]);
+    expect(state.loadError).toMatch(/corrupted/i);
+
+    const backups = corruptKeys();
+    expect(backups).toHaveLength(1);
+    expect(localStorage.getItem(backups[0])).toBe(raw);
+    // original bytes are not clobbered by the recovery itself
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(raw);
+  });
+
+  it("loads valid persisted data normally with no loadError", () => {
+    const raw = JSON.stringify({
+      state: {
+        tasks: [],
+        chores: [],
+        contacts: [{ id: "c1", name: "Good", relationship: "friend", cadenceDays: 7, createdAt: "2026-01-01T00:00:00Z" }],
+        interactions: [],
+        groceries: [],
+        usualGroceryItems: [],
+        events: [],
+        settings: { todayBudget: 4, hasSeenWelcome: true },
+      },
+      version: 1,
+    });
+    localStorage.setItem(STORAGE_KEY, raw);
+
+    useAppStore.persist.rehydrate();
+
+    const state = useAppStore.getState();
+    expect(state.contacts).toHaveLength(1);
+    expect(state.contacts[0].name).toBe("Good");
+    expect(state.settings).toEqual({ todayBudget: 4, hasSeenWelcome: true });
+    expect(state.loadError).toBeNull();
+  });
+});
+
+describe("undo for destructive actions", () => {
+  const task = (id: string, status: "open" | "done" = "open") => ({
+    id,
+    title: `Task ${id}`,
+    category: "general" as const,
+    context: "anywhere" as const,
+    effort: "quick" as const,
+    important: false,
+    status,
+    createdAt: "2026-01-01T00:00:00Z",
+  });
+
+  it("restores a deleted task, in its original position", () => {
+    useAppStore.setState({ tasks: [task("a"), task("b"), task("c")] });
+
+    useAppStore.getState().deleteTask("b");
+    expect(useAppStore.getState().tasks.map((t) => t.id)).toEqual(["a", "c"]);
+
+    useAppStore.getState().undoLastDelete();
+    // Order matters: the snapshot restores the array, it doesn't re-append.
+    expect(useAppStore.getState().tasks.map((t) => t.id)).toEqual(["a", "b", "c"]);
+    expect(useAppStore.getState().lastDeleted).toBeNull();
+  });
+
+  it("restores a deleted contact's interaction history too", () => {
+    useAppStore.setState({
+      contacts: [
+        { id: "c1", name: "Mom", relationship: "family", cadenceDays: 7, createdAt: "2026-01-01T00:00:00Z" },
+      ],
+      interactions: [
+        { id: "i1", contactId: "c1", date: "2026-07-01T00:00:00Z", type: "call" },
+        { id: "i2", contactId: "c1", date: "2026-06-01T00:00:00Z", type: "text" },
+      ],
+    });
+
+    useAppStore.getState().deleteContact("c1");
+    expect(useAppStore.getState().contacts).toHaveLength(0);
+    expect(useAppStore.getState().interactions).toHaveLength(0);
+
+    useAppStore.getState().undoLastDelete();
+    expect(useAppStore.getState().contacts).toHaveLength(1);
+    // The history is the irreplaceable half — losing it silently was the bug.
+    expect(useAppStore.getState().interactions.map((i) => i.id)).toEqual(["i1", "i2"]);
+  });
+
+  it("restores a bulk clear", () => {
+    useAppStore.setState({ tasks: [task("a", "done"), task("b"), task("c", "done")] });
+
+    useAppStore.getState().clearCompletedTasks();
+    expect(useAppStore.getState().tasks.map((t) => t.id)).toEqual(["b"]);
+    expect(useAppStore.getState().lastDeleted?.label).toBe("2 completed tasks");
+
+    useAppStore.getState().undoLastDelete();
+    expect(useAppStore.getState().tasks.map((t) => t.id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("is one deep — a second delete replaces the first snapshot", () => {
+    useAppStore.setState({ tasks: [task("a"), task("b")] });
+
+    useAppStore.getState().deleteTask("a");
+    useAppStore.getState().deleteTask("b");
+    useAppStore.getState().undoLastDelete();
+
+    // Undo brings back only what the *last* delete removed. This is what a
+    // single toast can honestly offer; anything deeper needs real history.
+    expect(useAppStore.getState().tasks.map((t) => t.id)).toEqual(["b"]);
+  });
+
+  it("does nothing when there is nothing to undo", () => {
+    useAppStore.setState({ tasks: [task("a")] });
+    useAppStore.getState().undoLastDelete();
+    expect(useAppStore.getState().tasks.map((t) => t.id)).toEqual(["a"]);
+  });
+
+  it("never persists the undo snapshot", () => {
+    useAppStore.setState({ tasks: [task("a"), task("b")] });
+    useAppStore.getState().deleteTask("a");
+    useAppStore.persist.setOptions({});
+
+    const raw = localStorage.getItem(STORAGE_KEY);
+    expect(raw).not.toBeNull();
+    expect(raw).not.toContain("lastDeleted");
   });
 });

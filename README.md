@@ -43,10 +43,12 @@ See [IDEAS.md](./IDEAS.md) for the full backlog of where this could go next.
 
 ## Data & sync
 
-v1 stores everything in your browser's `localStorage`. It works fully offline
-and can be installed to your phone's home screen (it's a PWA), but data does
-**not** yet sync across devices. That's the natural next step once you want
-it — it needs a small database and a lightweight auth gate, which needs your
+Tend stores everything in your browser's `localStorage` — nothing leaves your
+device. A service worker caches the app shell (the main pages and static
+assets), so once you've opened it, it keeps working offline and can be
+installed to your phone's home screen (it's a PWA). Data does **not** yet
+sync across devices. That's the natural next step once you want it — it
+needs a small database and a lightweight auth gate, which needs your
 sign-off before wiring up (an account, a database provider, etc.).
 
 ## Local development

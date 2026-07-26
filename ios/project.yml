@@ -7,6 +7,12 @@ options:
 configs:
   Debug: debug
   Release: release
+# Config.xcconfig is checked in and always present; it optionally `#include?`s the gitignored
+# Local.xcconfig (real DEVELOPMENT_TEAM, if any dev has set one up). This keeps `xcodegen
+# generate` and unsigned/simulator builds working with no local setup — see Config.xcconfig.
+configFiles:
+  Debug: Config.xcconfig
+  Release: Config.xcconfig
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -32,7 +38,43 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Automatic
-        DEVELOPMENT_TEAM: MB97Z2R567
+        # DEVELOPMENT_TEAM intentionally not set here — see Config.xcconfig / Local.xcconfig.example.
         GENERATE_INFOPLIST_FILE: NO
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
+  TendTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: TendTests
+    # Shared web/iOS parity fixture — the real file lives at repo root (fixtures/agenda-cases.json)
+    # so both the web and iOS test suites can consume the exact same content; xcodegen won't embed
+    # a resource from outside the project directory, so TendTests/agenda-cases.json is a symlink
+    # to it (`ln -s ../../fixtures/agenda-cases.json ios/TendTests/agenda-cases.json`), not a copy.
+    # Bundled as a test resource; loaded at runtime via
+    # Bundle(for:).url(forResource:"agenda-cases", withExtension:"json").
+    resources:
+      - path: TendTests/agenda-cases.json
+    dependencies:
+      - target: Tend
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.harshalmehta.tend.tests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Automatic
+
+schemes:
+  Tend:
+    build:
+      targets:
+        Tend: all
+        TendTests: [test]
+    test:
+      config: Debug
+      targets:
+        - TendTests
+    run:
+      config: Debug
+    archive:
+      config: Release

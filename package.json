@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:tz": "for tz in UTC America/Los_Angeles Asia/Kolkata Pacific/Chatham; do echo \"── TZ=$tz ──\"; TZ=$tz vitest run src/lib || exit 1; done"
+    "test:tz": "for tz in UTC America/Los_Angeles Asia/Kolkata Pacific/Chatham; do echo \"\u2500\u2500 TZ=$tz \u2500\u2500\"; TZ=$tz vitest run src/lib || exit 1; done",
+    "knip": "knip --production"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",
@@ -41,6 +42,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.10",
     "jsdom": "^29.1.1",
+    "knip": "^6.29.0",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.10"

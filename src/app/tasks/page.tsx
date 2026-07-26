@@ -11,6 +11,7 @@ import { Plus, ListChecks } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TaskCategory } from "@/lib/types";
 import { parseISO } from "date-fns";
+import { toast } from "sonner";
 
 const filters: { value: TaskCategory | "all"; label: string }[] = [
   { value: "all", label: "All" },
@@ -23,6 +24,7 @@ const filters: { value: TaskCategory | "all"; label: string }[] = [
 export default function TasksPage() {
   const tasks = useAppStore((s) => s.tasks);
   const clearCompletedTasks = useAppStore((s) => s.clearCompletedTasks);
+  const undoLastDelete = useAppStore((s) => s.undoLastDelete);
   const [addOpen, setAddOpen] = useState(false);
   const [filter, setFilter] = useState<TaskCategory | "all">("all");
   const [showDone, setShowDone] = useState(false);
@@ -111,7 +113,13 @@ export default function TasksPage() {
                   </button>
                   {showDone && (
                     <button
-                      onClick={clearCompletedTasks}
+                      onClick={() => {
+                        const cleared = done.length;
+                        clearCompletedTasks();
+                        toast(`Cleared ${cleared} task${cleared === 1 ? "" : "s"}`, {
+                          action: { label: "Undo", onClick: () => undoLastDelete() },
+                        });
+                      }}
                       className="text-sm font-medium text-muted-foreground hover:text-destructive"
                     >
                       Clear completed

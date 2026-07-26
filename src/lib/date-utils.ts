@@ -2,7 +2,6 @@ import {
   differenceInCalendarDays,
   addDays as fnsAddDays,
   formatISO,
-  isSameDay,
   nextSaturday,
   parseISO,
 } from "date-fns";
@@ -81,10 +80,6 @@ export function daysSince(dateISO: DateISO, now: Date = new Date()): number {
 
 export function isPastOrToday(dateISO: DateISO, now: Date = new Date()): boolean {
   return differenceInCalendarDays(parseISO(dateISO), now) <= 0;
-}
-
-export function isToday(dateISO: DateISO, now: Date = new Date()): boolean {
-  return isSameDay(parseISO(dateISO), now);
 }
 
 /** Human relative label for a due/anchor date, e.g. "3 days overdue", "today", "in 5 days" */

@@ -3,7 +3,6 @@ import {
   buildICS,
   choreToCalendarConfig,
   contactToCalendarConfig,
-  googleCalendarUrl,
   taskToCalendarConfig,
 } from "./ics";
 import { Chore, Contact, Task } from "./types";
@@ -64,15 +63,6 @@ describe("buildICS", () => {
     const ics = buildICS({ uid: "u1", title: "t", dateISO: "2026-08-01", time: "23:45", durationMinutes: 30 });
     expect(ics).toContain("DTSTART:20260801T234500");
     expect(ics).toContain("DTEND:20260802T001500");
-  });
-});
-
-describe("googleCalendarUrl", () => {
-  it("builds a calendar.google.com render URL with the right dates param", () => {
-    const url = googleCalendarUrl({ uid: "u1", title: "Reach out", dateISO: "2026-08-01" });
-    expect(url).toContain("https://calendar.google.com/calendar/render?");
-    expect(url).toContain("action=TEMPLATE");
-    expect(url).toContain("dates=20260801T090000%2F20260801T093000");
   });
 });
 

@@ -29,6 +29,7 @@ export function ContactCard({ contact, overdue }: { contact: Contact; overdue: b
   const [editOpen, setEditOpen] = useState(false);
   const logContact = useAppStore((s) => s.logContact);
   const deleteContact = useAppStore((s) => s.deleteContact);
+  const undoLastDelete = useAppStore((s) => s.undoLastDelete);
 
   const log = (type: "call" | "text" | "in-person", label: string) => {
     logContact(contact.id, type);
@@ -110,7 +111,13 @@ export function ContactCard({ contact, overdue }: { contact: Contact; overdue: b
             </DropdownMenuItem>
             <DropdownMenuItem
               variant="destructive"
-              onClick={() => deleteContact(contact.id)}
+              onClick={() => {
+                deleteContact(contact.id);
+                toast(`Removed ${contact.name}`, {
+                  description: "Their history went too — undo if that wasn't the plan.",
+                  action: { label: "Undo", onClick: () => undoLastDelete() },
+                });
+              }}
             >
               <Trash2 className="h-3.5 w-3.5" /> Delete
             </DropdownMenuItem>

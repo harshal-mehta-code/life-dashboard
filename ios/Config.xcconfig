@@ -1,0 +1,10 @@
+// Checked-in base xcconfig for the Tend project. Always present, so `xcodegen generate` and
+// `xcodebuild` never fail even when no local overrides exist (e.g. in CI, or for a contributor
+// who hasn't set up code signing).
+//
+// `#include?` (note the `?`) is Xcode's *optional* include — unlike a plain `#include`, it is a
+// no-op rather than a build error when the target file is missing. That lets Local.xcconfig
+// (gitignored, holds a real Apple Developer Team ID) be optional: copy Local.xcconfig.example to
+// Local.xcconfig and fill in DEVELOPMENT_TEAM to enable on-device / automatic-signing builds.
+// Simulator builds and `xcodebuild test` (which pass CODE_SIGNING_ALLOWED=NO) don't need it at all.
+#include? "Local.xcconfig"

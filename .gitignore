@@ -46,3 +46,4 @@ ios/Generated/
 ios/.screenshots/
 ios/**/xcuserdata/
 ios/*.xcuserstate
+ios/Local.xcconfig

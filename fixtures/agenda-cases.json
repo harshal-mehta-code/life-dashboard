@@ -1,0 +1,335 @@
+{
+  "$note": "Shared parity fixture for todayAgenda between src/lib/selectors.ts (web) and ios/Tend/Logic/Selectors.swift (iOS). See fixtures/README.md for the contract before editing.",
+  "cases": [
+    {
+      "name": "overdue_task_outranks_everything",
+      "description": "An overdue task (score 300+) beats an overdue contact and a due chore, even though both of those are also legitimately due.",
+      "now": "2026-07-20T12:00:00.000Z",
+      "budget": 10,
+      "contacts": [
+        {
+          "id": "c-overdue",
+          "name": "Sam",
+          "relationship": "friend",
+          "cadenceDays": 7,
+          "lastContactAt": "2026-06-20T12:00:00.000Z",
+          "createdAt": "2026-01-01T00:00:00.000Z"
+        }
+      ],
+      "chores": [
+        {
+          "id": "ch-due",
+          "title": "Vacuum the living room",
+          "recurrenceDays": 7,
+          "lastDoneAt": "2026-07-05T12:00:00.000Z",
+          "createdAt": "2026-01-01T00:00:00.000Z"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "t-overdue",
+          "title": "Pay the electric bill",
+          "category": "general",
+          "context": "anywhere",
+          "effort": "quick",
+          "important": false,
+          "dueDate": "2026-07-01",
+          "status": "open",
+          "createdAt": "2026-01-01T00:00:00.000Z"
+        }
+      ],
+      "expected": [
+        { "kind": "task", "id": "t-overdue" },
+        { "kind": "contact", "id": "c-overdue" },
+        { "kind": "chore", "id": "ch-due" }
+      ]
+    },
+    {
+      "name": "birthday_within_lead_outranks_due_chore",
+      "description": "A birthday 5 days out (score 270) outranks a chore that's 5 days overdue (score 145).",
+      "now": "2026-07-20T12:00:00.000Z",
+      "budget": 10,
+      "contacts": [
+        {
+          "id": "c-bday",
+          "name": "Priya",
+          "relationship": "friend",
+          "cadenceDays": 30,
+          "lastContactAt": "2026-07-15T12:00:00.000Z",
+          "createdAt": "2026-01-01T00:00:00.000Z",
+          "birthday": "07-25"
+        }
+      ],
+      "chores": [
+        {
+          "id": "ch-due2",
+          "title": "Mop the kitchen floor",
+          "recurrenceDays": 14,
+          "lastDoneAt": "2026-07-01T12:00:00.000Z",
+          "createdAt": "2026-01-01T00:00:00.000Z"
+        }
+      ],
+      "tasks": [],
+      "expected": [
+        { "kind": "contact", "id": "c-bday" },
+        { "kind": "chore", "id": "ch-due2" }
+      ]
+    },
+    {
+      "name": "snoozed_chore_excluded",
+      "description": "A chore that is due, but snoozed into the future relative to `now`, is excluded entirely.",
+      "now": "2026-07-20T12:00:00.000Z",
+      "budget": 10,
+      "contacts": [],
+      "chores": [
+        {
+          "id": "ch-snoozed",
+          "title": "Dust the shelves",
+          "recurrenceDays": 7,
+          "lastDoneAt": "2026-07-01T12:00:00.000Z",
+          "createdAt": "2026-01-01T00:00:00.000Z",
+          "snoozedUntil": "2026-07-25"
+        }
+      ],
+      "tasks": [],
+      "expected": []
+    },
+    {
+      "name": "someday_tasks_excluded",
+      "description": "A `someday` category task never surfaces on Today, even if important.",
+      "now": "2026-07-20T12:00:00.000Z",
+      "budget": 10,
+      "contacts": [],
+      "chores": [],
+      "tasks": [
+        {
+          "id": "t-someday",
+          "title": "Plan a fall trip",
+          "category": "someday",
+          "context": "computer",
+          "effort": "deep",
+          "important": true,
+          "status": "open",
+          "createdAt": "2026-01-01T00:00:00.000Z"
+        }
+      ],
+      "expected": []
+    },
+    {
+      "name": "budget_cap",
+      "description": "Four overdue tasks with distinct scores; only the top 2 survive a budget of 2, in score order regardless of input order.",
+      "now": "2026-07-20T12:00:00.000Z",
+      "budget": 2,
+      "contacts": [],
+      "chores": [],
+      "tasks": [
+        {
+          "id": "t-overdue-1d",
+          "title": "Task overdue 1 day",
+          "category": "general",
+          "context": "anywhere",
+          "effort": "quick",
+          "important": false,
+          "dueDate": "2026-07-19",
+          "status": "open",
+          "createdAt": "2026-01-01T00:00:00.000Z"
+        },
+        {
+          "id": "t-overdue-10d",
+          "title": "Task overdue 10 days",
+          "category": "general",
+          "context": "anywhere",
+          "effort": "quick",
+          "important": false,
+          "dueDate": "2026-07-10",
+          "status": "open",
+          "createdAt": "2026-01-01T00:00:00.000Z"
+        },
+        {
+          "id": "t-overdue-15d",
+          "title": "Task overdue 15 days",
+          "category": "general",
+          "context": "anywhere",
+          "effort": "quick",
+          "important": false,
+          "dueDate": "2026-07-05",
+          "status": "open",
+          "createdAt": "2026-01-01T00:00:00.000Z"
+        },
+        {
+          "id": "t-overdue-49d",
+          "title": "Task overdue 49 days",
+          "category": "general",
+          "context": "anywhere",
+          "effort": "quick",
+          "important": false,
+          "dueDate": "2026-06-01",
+          "status": "open",
+          "createdAt": "2026-01-01T00:00:00.000Z"
+        }
+      ],
+      "expected": [
+        { "kind": "task", "id": "t-overdue-49d" },
+        { "kind": "task", "id": "t-overdue-15d" }
+      ]
+    },
+    {
+      "name": "far_future_non_important_due_date_excluded",
+      "description": "A non-important task due 57 days from now doesn't clutter Today just because it has a due date.",
+      "now": "2026-07-20T12:00:00.000Z",
+      "budget": 10,
+      "contacts": [],
+      "chores": [],
+      "tasks": [
+        {
+          "id": "t-farfuture",
+          "title": "Renew passport",
+          "category": "errand",
+          "context": "out",
+          "effort": "medium",
+          "important": false,
+          "dueDate": "2026-09-15",
+          "status": "open",
+          "createdAt": "2026-01-01T00:00:00.000Z"
+        }
+      ],
+      "expected": []
+    },
+    {
+      "name": "stale_untouched_task_age_decay",
+      "description": "Two no-due-date, non-important tasks: a 45-day-old one (age clamps at 30 -> score 16) outranks a 5-day-old one (score 11).",
+      "now": "2026-07-20T12:00:00.000Z",
+      "budget": 10,
+      "contacts": [],
+      "chores": [],
+      "tasks": [
+        {
+          "id": "t-old",
+          "title": "Organize the garage",
+          "category": "general",
+          "context": "home",
+          "effort": "medium",
+          "important": false,
+          "status": "open",
+          "createdAt": "2026-06-05T12:00:00.000Z"
+        },
+        {
+          "id": "t-new",
+          "title": "Reply to that email",
+          "category": "general",
+          "context": "computer",
+          "effort": "quick",
+          "important": false,
+          "status": "open",
+          "createdAt": "2026-07-15T12:00:00.000Z"
+        }
+      ],
+      "expected": [
+        { "kind": "task", "id": "t-old" },
+        { "kind": "task", "id": "t-new" }
+      ]
+    },
+    {
+      "name": "important_task_no_due_date_scores_flat_100",
+      "description": "A task marked important with no due date gets a flat score of 100.",
+      "now": "2026-07-20T12:00:00.000Z",
+      "budget": 10,
+      "contacts": [],
+      "chores": [],
+      "tasks": [
+        {
+          "id": "t-important",
+          "title": "Call the plumber",
+          "category": "call",
+          "context": "phone",
+          "effort": "medium",
+          "important": true,
+          "status": "open",
+          "createdAt": "2026-01-01T00:00:00.000Z"
+        }
+      ],
+      "expected": [{ "kind": "task", "id": "t-important" }]
+    },
+    {
+      "name": "task_due_soon_surfaces_early",
+      "description": "A non-important task due tomorrow (within the 2-day close-in window) surfaces even though its due date hasn't arrived.",
+      "now": "2026-07-20T12:00:00.000Z",
+      "budget": 10,
+      "contacts": [],
+      "chores": [],
+      "tasks": [
+        {
+          "id": "t-soon",
+          "title": "Pick up dry cleaning",
+          "category": "errand",
+          "context": "out",
+          "effort": "quick",
+          "important": false,
+          "dueDate": "2026-07-21",
+          "status": "open",
+          "createdAt": "2026-01-01T00:00:00.000Z"
+        }
+      ],
+      "expected": [{ "kind": "task", "id": "t-soon" }]
+    },
+    {
+      "name": "archived_chore_excluded",
+      "description": "An archived chore is excluded even though its recurrence has elapsed.",
+      "now": "2026-07-20T12:00:00.000Z",
+      "budget": 10,
+      "contacts": [],
+      "chores": [
+        {
+          "id": "ch-archived",
+          "title": "Clean the gutters",
+          "recurrenceDays": 30,
+          "lastDoneAt": "2026-01-01T12:00:00.000Z",
+          "createdAt": "2026-01-01T00:00:00.000Z",
+          "archived": true
+        }
+      ],
+      "tasks": [],
+      "expected": []
+    },
+    {
+      "name": "cadence_and_birthday_dedup",
+      "description": "A contact who is both cadence-due and has an upcoming birthday appears once (cadence wins the slot; the birthday item is suppressed as a duplicate).",
+      "now": "2026-07-20T12:00:00.000Z",
+      "budget": 10,
+      "contacts": [
+        {
+          "id": "c-dedup",
+          "name": "Jordan",
+          "relationship": "family",
+          "cadenceDays": 7,
+          "lastContactAt": "2026-07-13T12:00:00.000Z",
+          "createdAt": "2026-01-01T00:00:00.000Z",
+          "birthday": "07-22"
+        }
+      ],
+      "chores": [],
+      "tasks": [],
+      "expected": [{ "kind": "contact", "id": "c-dedup" }]
+    },
+    {
+      "name": "expired_snooze_included",
+      "description": "A contact snoozed until a date that has already passed relative to `now` is treated as not-snoozed and included.",
+      "now": "2026-07-20T12:00:00.000Z",
+      "budget": 10,
+      "contacts": [
+        {
+          "id": "c-expired-snooze",
+          "name": "Alex",
+          "relationship": "friend",
+          "cadenceDays": 7,
+          "lastContactAt": "2026-07-13T12:00:00.000Z",
+          "createdAt": "2026-01-01T00:00:00.000Z",
+          "snoozedUntil": "2026-07-19"
+        }
+      ],
+      "chores": [],
+      "tasks": [],
+      "expected": [{ "kind": "contact", "id": "c-expired-snooze" }]
+    }
+  ]
+}

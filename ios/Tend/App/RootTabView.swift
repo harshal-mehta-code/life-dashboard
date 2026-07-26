@@ -2,6 +2,9 @@ import SwiftUI
 
 struct RootTabView: View {
     @Environment(TabRouter.self) private var router
+    @Environment(AppStore.self) private var store
+
+    @State private var showLoadFailureAlert = false
 
     var body: some View {
         @Bindable var router = router
@@ -25,6 +28,23 @@ struct RootTabView: View {
             NavigationStack { GroceriesView() }
                 .tabItem { Label("Groceries", systemImage: "basket.fill") }
                 .tag(AppTab.groceries)
+        }
+        // Surfaces AppStore's load-failure invariant: if the saved data existed but failed to
+        // decode, we never silently discard it. The user must explicitly choose to start fresh;
+        // until then the store stays empty in-memory and persist() is suppressed.
+        .onChange(of: store.loadFailure) { _, newValue in
+            if newValue != nil { showLoadFailureAlert = true }
+        }
+        .onAppear {
+            if store.loadFailure != nil { showLoadFailureAlert = true }
+        }
+        .alert("Couldn't load your data", isPresented: $showLoadFailureAlert) {
+            Button("Start Fresh", role: .destructive) {
+                store.acknowledgeLoadFailureAndStartFresh()
+            }
+            Button("Not Now", role: .cancel) {}
+        } message: {
+            Text(store.loadFailure ?? "")
         }
     }
 }
