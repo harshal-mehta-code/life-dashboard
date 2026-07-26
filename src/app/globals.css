@@ -39,18 +39,7 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --color-people: var(--people);
-  --color-people-foreground: var(--people-foreground);
-  --color-people-soft: var(--people-soft);
-  --color-chores: var(--chores);
-  --color-chores-foreground: var(--chores-foreground);
-  --color-chores-soft: var(--chores-soft);
-  --color-tasks: var(--tasks);
-  --color-tasks-foreground: var(--tasks-foreground);
-  --color-tasks-soft: var(--tasks-soft);
-  --color-groceries: var(--groceries);
-  --color-groceries-foreground: var(--groceries-foreground);
-  --color-groceries-soft: var(--groceries-soft);
+  --color-brand-soft: var(--brand-soft);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -94,21 +83,11 @@
   --sidebar-border: #E7DCC9;
   --sidebar-ring: #B85C3E;
 
-  /* domain accents — unified into one warm palette so the app reads as one
-     product, not four; domain identity now carries on the icon, not the hue */
+  /* One warm accent for the whole app — domain identity carries on the icon,
+     not the hue. v3 unified the *values* but left four aliases per theme in
+     place, so a per-domain theming system stayed maintained while provably
+     having no effect. The aliases are gone; use --primary. */
   --brand-soft: #F5E4D8;
-  --people: var(--primary);
-  --people-foreground: var(--primary-foreground);
-  --people-soft: var(--brand-soft);
-  --chores: var(--primary);
-  --chores-foreground: var(--primary-foreground);
-  --chores-soft: var(--brand-soft);
-  --tasks: var(--primary);
-  --tasks-foreground: var(--primary-foreground);
-  --tasks-soft: var(--brand-soft);
-  --groceries: var(--primary);
-  --groceries-foreground: var(--primary-foreground);
-  --groceries-soft: var(--brand-soft);
 }
 
 .dark {
@@ -145,18 +124,6 @@
   --sidebar-ring: #E08A67;
 
   --brand-soft: #3D2A20;
-  --people: var(--primary);
-  --people-foreground: var(--primary-foreground);
-  --people-soft: var(--brand-soft);
-  --chores: var(--primary);
-  --chores-foreground: var(--primary-foreground);
-  --chores-soft: var(--brand-soft);
-  --tasks: var(--primary);
-  --tasks-foreground: var(--primary-foreground);
-  --tasks-soft: var(--brand-soft);
-  --groceries: var(--primary);
-  --groceries-foreground: var(--primary-foreground);
-  --groceries-soft: var(--brand-soft);
 }
 
 @layer base {

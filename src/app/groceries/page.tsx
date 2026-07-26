@@ -75,6 +75,7 @@ export default function GroceriesPage() {
               <button
                 key={u}
                 onClick={() => addUsualToList(u)}
+                aria-label={`Add ${u} to your list`}
                 className="flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/30 hover:text-primary"
               >
                 <Plus className="h-3 w-3" />
@@ -101,7 +102,8 @@ export default function GroceriesPage() {
                   <Checkbox
                     checked={false}
                     onCheckedChange={() => toggleGroceryItem(item.id)}
-                    className="h-5 w-5 shrink-0 data-[state=checked]:bg-groceries data-[state=checked]:border-groceries"
+                    aria-label={`Put ${item.name} in your cart`}
+                    className="h-5 w-5 shrink-0 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                   />
                   <p className="flex-1 text-sm font-medium">{item.name}</p>
                   <Button
@@ -109,6 +111,11 @@ export default function GroceriesPage() {
                     size="icon"
                     className="h-8 w-8 shrink-0 text-muted-foreground opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
                     title={isUsual(item.name) ? "Remove from usuals" : "Save as a usual"}
+                    aria-label={
+                      isUsual(item.name)
+                        ? `Remove ${item.name} from your usuals`
+                        : `Save ${item.name} as a usual`
+                    }
                     onClick={() => toggleUsualGroceryItem(item.name)}
                   >
                     <Star
@@ -122,6 +129,7 @@ export default function GroceriesPage() {
                     variant="ghost"
                     size="icon"
                     className="h-8 w-8 shrink-0 text-muted-foreground opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
+                    aria-label={`Delete ${item.name}`}
                     onClick={() => deleteGroceryItem(item.id)}
                   >
                     <Trash2 className="h-4 w-4" />
@@ -154,8 +162,9 @@ export default function GroceriesPage() {
                       <Checkbox
                         checked={true}
                         onCheckedChange={() => toggleGroceryItem(item.id)}
+                        aria-label={`Take ${item.name} back off your list`}
                         className={cn(
-                          "h-5 w-5 shrink-0 data-[state=checked]:bg-groceries data-[state=checked]:border-groceries"
+                          "h-5 w-5 shrink-0 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                         )}
                       />
                       <p className="flex-1 text-sm text-muted-foreground line-through">
@@ -166,6 +175,11 @@ export default function GroceriesPage() {
                         size="icon"
                         className="h-8 w-8 shrink-0 text-muted-foreground opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
                         title={isUsual(item.name) ? "Remove from usuals" : "Save as a usual"}
+                        aria-label={
+                          isUsual(item.name)
+                            ? `Remove ${item.name} from your usuals`
+                            : `Save ${item.name} as a usual`
+                        }
                         onClick={() => toggleUsualGroceryItem(item.name)}
                       >
                         <Star

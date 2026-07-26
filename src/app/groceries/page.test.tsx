@@ -48,7 +48,7 @@ describe("GroceriesPage", () => {
 
     await user.click(screen.getByRole("checkbox"));
     expect(screen.getByText("Usuals:")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Milk/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add Milk to your list" })).toBeInTheDocument();
   });
 
   it("re-adds a usual to the list in one click from the chip tray", async () => {
@@ -59,7 +59,7 @@ describe("GroceriesPage", () => {
     const user = userEvent.setup();
     render(<GroceriesPage />);
 
-    await user.click(screen.getByRole("button", { name: /Milk/ }));
+    await user.click(screen.getByRole("button", { name: "Add Milk to your list" }));
 
     const state = useAppStore.getState();
     expect(state.groceries.filter((g) => !g.checked)).toHaveLength(1);

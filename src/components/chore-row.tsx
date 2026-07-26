@@ -44,6 +44,7 @@ export function ChoreRow({ chore, showMenu = true }: { chore: Chore; showMenu?: 
         size="icon"
         className="h-8 w-8 shrink-0 text-muted-foreground opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
         title="Add reminder to calendar"
+        aria-label={`Add a calendar reminder for ${chore.title}`}
         onClick={() => downloadICS(chore.title, buildICS(choreToCalendarConfig(chore, nextDueISO)))}
       >
         <CalendarPlus className="h-3.5 w-3.5" />
@@ -51,7 +52,7 @@ export function ChoreRow({ chore, showMenu = true }: { chore: Chore; showMenu?: 
       <Button
         size="sm"
         variant="outline"
-        className="h-8 shrink-0 gap-1.5 border-chores text-chores hover:bg-chores-soft hover:text-chores"
+        className="h-8 shrink-0 gap-1.5 border-primary text-primary hover:bg-brand-soft hover:text-primary"
         onClick={() => {
           completeChore(chore.id);
           toast.success("Done", {
@@ -71,6 +72,7 @@ export function ChoreRow({ chore, showMenu = true }: { chore: Chore; showMenu?: 
               variant="ghost"
               size="icon"
               className="h-8 w-8 shrink-0 text-muted-foreground opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 data-[state=open]:opacity-100"
+              aria-label={`More actions for ${chore.title}`}
             >
               <MoreVertical className="h-4 w-4" />
             </Button>

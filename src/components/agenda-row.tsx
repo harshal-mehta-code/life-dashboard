@@ -30,7 +30,7 @@ import {
 } from "@/lib/ics";
 import { DatePresetMenu } from "@/components/date-preset-menu";
 
-function Overflow({ children }: { children: ReactNode }) {
+function Overflow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -38,6 +38,7 @@ function Overflow({ children }: { children: ReactNode }) {
           variant="ghost"
           size="icon"
           className="h-8 w-8 shrink-0 text-muted-foreground opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 data-[state=open]:opacity-100"
+          aria-label={`More actions for ${label}`}
         >
           <MoreHorizontal className="h-4 w-4" />
         </Button>
@@ -86,7 +87,7 @@ export function AgendaRow({ item }: { item: AgendaItem }) {
           <Check className="h-3.5 w-3.5" />
           Reached out
         </Button>
-        <Overflow>
+        <Overflow label={contact.name}>
           <DropdownMenuItem onClick={() => log("call", "a call")}>
             <Phone className="h-3.5 w-3.5" /> Log a call
           </DropdownMenuItem>
@@ -142,7 +143,7 @@ export function AgendaRow({ item }: { item: AgendaItem }) {
           <Check className="h-3.5 w-3.5" />
           Done
         </Button>
-        <Overflow>
+        <Overflow label={chore.title}>
           <DropdownMenuItem
             onClick={() =>
               downloadICS(chore.title, buildICS(choreToCalendarConfig(chore, nextDueISO)))
@@ -173,6 +174,7 @@ export function AgendaRow({ item }: { item: AgendaItem }) {
           toggleTaskDone(task.id);
           if (!isDone) toast.success("Nice work", { description: task.title });
         }}
+        aria-label={isDone ? `Mark ${task.title} as not done` : `Mark ${task.title} as done`}
         className="h-5 w-5 shrink-0 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
       />
       <div className="min-w-0 flex-1">
@@ -181,7 +183,7 @@ export function AgendaRow({ item }: { item: AgendaItem }) {
           <p className="text-xs text-muted-foreground">{gentleDueLabel(task.dueDate)}</p>
         )}
       </div>
-      <Overflow>
+      <Overflow label={task.title}>
         <DatePresetMenu
           onPick={(dateISO) => {
             updateTask(task.id, { dueDate: dateISO });

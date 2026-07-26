@@ -99,7 +99,7 @@ export default function PeoplePage() {
           <>
             {needsAttention.length > 0 && (
               <div>
-                <h2 className="mb-2 text-sm font-semibold text-people">
+                <h2 className="mb-2 text-sm font-semibold text-primary">
                   Needs attention ({needsAttention.length})
                 </h2>
                 <div className="space-y-2">

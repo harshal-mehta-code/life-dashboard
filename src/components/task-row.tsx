@@ -35,7 +35,8 @@ export function TaskRow({ task, showDelete = true }: { task: Task; showDelete?: 
           toggleTaskDone(task.id);
           if (!isDone) toast.success("Nice work", { description: task.title });
         }}
-        className="h-5 w-5 shrink-0 data-[state=checked]:bg-tasks data-[state=checked]:border-tasks"
+        aria-label={isDone ? `Mark ${task.title} as not done` : `Mark ${task.title} as done`}
+        className="h-5 w-5 shrink-0 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
       />
       <button
         type="button"
@@ -78,6 +79,7 @@ export function TaskRow({ task, showDelete = true }: { task: Task; showDelete?: 
           size="icon"
           className="h-8 w-8 shrink-0 text-muted-foreground opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
           title="Add to calendar"
+          aria-label={`Add ${task.title} to your calendar`}
           onClick={() => downloadICS(task.title, buildICS(taskToCalendarConfig(task)))}
         >
           <CalendarPlus className="h-3.5 w-3.5" />
@@ -88,6 +90,7 @@ export function TaskRow({ task, showDelete = true }: { task: Task; showDelete?: 
           variant="ghost"
           size="icon"
           className="h-8 w-8 shrink-0 text-muted-foreground opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
+          aria-label={`Delete ${task.title}`}
           onClick={() => deleteTask(task.id)}
         >
           <Trash2 className="h-4 w-4" />

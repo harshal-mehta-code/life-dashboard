@@ -37,7 +37,7 @@ export function ContactCard({ contact, overdue }: { contact: Contact; overdue: b
 
   return (
     <div className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-3 shadow-sm">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-people-soft font-heading text-sm font-semibold text-people">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft font-heading text-sm font-semibold text-primary">
         {contact.name.charAt(0)}
       </div>
       <div className="min-w-0 flex-1">
@@ -47,7 +47,7 @@ export function ContactCard({ contact, overdue }: { contact: Contact; overdue: b
             {relationshipLabel[contact.relationship]}
           </Badge>
         </div>
-        <p className={cn("text-xs text-muted-foreground", overdue && "text-people font-medium")}>
+        <p className={cn("text-xs text-muted-foreground", overdue && "text-primary font-medium")}>
           Last touched base {relativeSinceLabel(contact.lastContactAt)} · {formatCadence(contact.cadenceDays)} goal
           {contact.birthday && ` · 🎂 ${formatAnnualDate(contact.birthday)}`}
         </p>
@@ -59,8 +59,9 @@ export function ContactCard({ contact, overdue }: { contact: Contact; overdue: b
         <Button
           variant="outline"
           size="icon"
-          className="h-8 w-8 border-people/30 text-people hover:bg-people-soft hover:text-people"
+          className="h-8 w-8 border-primary/30 text-primary hover:bg-brand-soft hover:text-primary"
           title="Log a call"
+          aria-label={`Log a call with ${contact.name}`}
           onClick={() => log("call", "a call")}
         >
           <Phone className="h-3.5 w-3.5" />
@@ -68,8 +69,9 @@ export function ContactCard({ contact, overdue }: { contact: Contact; overdue: b
         <Button
           variant="outline"
           size="icon"
-          className="h-8 w-8 border-people/30 text-people hover:bg-people-soft hover:text-people"
+          className="h-8 w-8 border-primary/30 text-primary hover:bg-brand-soft hover:text-primary"
           title="Log a text"
+          aria-label={`Log a text with ${contact.name}`}
           onClick={() => log("text", "a text")}
         >
           <MessageCircle className="h-3.5 w-3.5" />
@@ -77,15 +79,21 @@ export function ContactCard({ contact, overdue }: { contact: Contact; overdue: b
         <Button
           variant="outline"
           size="icon"
-          className="h-8 w-8 border-people/30 text-people hover:bg-people-soft hover:text-people"
+          className="h-8 w-8 border-primary/30 text-primary hover:bg-brand-soft hover:text-primary"
           title="Log time together"
+          aria-label={`Log time together with ${contact.name}`}
           onClick={() => log("in-person", "time together")}
         >
           <Users className="h-3.5 w-3.5" />
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-muted-foreground"
+              aria-label={`More actions for ${contact.name}`}
+            >
               <MoreVertical className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>

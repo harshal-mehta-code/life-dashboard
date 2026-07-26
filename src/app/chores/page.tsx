@@ -43,7 +43,7 @@ export default function ChoresPage() {
           <>
             {due.length > 0 && (
               <div>
-                <h2 className="mb-2 text-sm font-semibold text-chores">
+                <h2 className="mb-2 text-sm font-semibold text-primary">
                   Due now ({due.length})
                 </h2>
                 <div className="space-y-2">
